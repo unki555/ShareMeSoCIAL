@@ -1,37 +1,34 @@
-import { defineConfig } from 'vite'
-import { localStore } from './server/local.ts'
-import { serve } from './server/api.ts'
-import { mkdirSync } from 'node:fs'
-export default defineConfig({
+import { defineConfig, loadEnv } from 'vite'
+import { gateway } from './server/vercel.ts'
+export default defineConfig(({ mode }) => ({
   plugins: [
     {
-      name: 'share-local',
+      name: 'share-supabase',
       configureServer(server) {
-        mkdirSync('.data', { recursive: true })
-        const db = localStore('.data/preview.sqlite')
+        const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env }
         server.middlewares.use(async (req, res, next) => {
           if (!req.url?.startsWith('/api/')) return next()
           try {
-            const chunks: Buffer[] = []
-            for await (const p of req) chunks.push(p)
-            const base = 'http://' + req.headers.host
-            const response = await serve(
-              new Request(new URL(req.url, base), {
+            const data: Buffer[] = []
+            for await (const part of req) data.push(part)
+            const response = await gateway(
+              new Request(new URL(req.url, 'http://' + req.headers.host), {
                 method: req.method,
                 headers: req.headers as HeadersInit,
-                body: chunks.length ? Buffer.concat(chunks).toString() : undefined,
+                body: data.length ? new Uint8Array(Buffer.concat(data)) : undefined,
               }),
-              db,
+              env,
             )
             res.statusCode = response.status
             response.headers.forEach((v, k) => res.setHeader(k, v))
             res.end(Buffer.from(await response.arrayBuffer()))
           } catch {
             res.statusCode = 500
-            res.end('{}')
+            res.setHeader('content-type', 'application/json')
+            res.end(JSON.stringify({ error: 'Ошибка Share' }))
           }
         })
       },
     },
   ],
-})
+}))

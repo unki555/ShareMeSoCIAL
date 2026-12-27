@@ -12,3 +12,5 @@ firebase-dist/
 functions/dist/
 *.local
 Share-Server.sql
+.vercel/
+*.pem

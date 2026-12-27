@@ -1,0 +1,16 @@
+.env*
+.git/
+.vercel/
+.data/
+node_modules/
+dist/
+web/
+*.log
+*.sql
+*.pem
+supabase/
+README.md
+db/
+drizzle/
+drizzle.config.ts
+Share-Server.sql
