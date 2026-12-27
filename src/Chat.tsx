@@ -56,6 +56,26 @@ export function Chat({ r }: { r: Room }) {
     [index, select] = useState(0),
     [bottom, notBottom] = useState(false),
     [forward, share] = useState<Msg>()
+  const conversationRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const element = conversationRef.current
+    if (!element) return
+    const measure = () => {
+      const nodes = [...element.children] as HTMLElement[]
+      const top = nodes.filter(n=>n.matches('.chathead,.pinned,.searchbar'))
+      const footer = nodes.find(n=>n.matches('.composer,.channelMute'))
+      const size = (n:HTMLElement) => {
+        const c = getComputedStyle(n)
+        return n.offsetHeight + (parseFloat(c.marginTop)||0) + (parseFloat(c.marginBottom)||0)
+      }
+      element.style.setProperty('--top-glass-space',top.reduce((sum,n)=>sum+size(n),0)+'px')
+      element.style.setProperty('--bottom-glass-space', (footer ? size(footer) : 0)+'px')
+    }
+    const observer = new ResizeObserver(measure)
+    for (const n of element.children) if(n.matches('.chathead,.pinned,.searchbar,.composer,.channelMute')) observer.observe(n)
+    measure()
+    return () => observer.disconnect()
+  })
   const scroller = useRef<HTMLDivElement>(null),
     area = useRef<HTMLDivElement>(null),
     flight = useRef<{ id: string; rect: DOMRect } | undefined>(undefined),
@@ -276,9 +296,9 @@ export function Chat({ r }: { r: Room }) {
   }
   const m = menu?.msg
   return (
-    <section className="conversation enter">
+    <section className="conversation enter" ref={conversationRef}>
       <header className="chathead">
-        <Icon title={tr('Назад')} onClick={back}>
+        <Icon className="headback" title={tr('Назад')} onClick={back}>
           <ArrowLeft />
         </Icon>
         <button className="headperson" onClick={() => go('info', r.id)}>
@@ -300,6 +320,7 @@ export function Chat({ r }: { r: Room }) {
             )}
           </span>
         </button>
+        <div className="head-actions">
         {(dm || group) && (
           <>
             <Icon title={tr('Аудиозвонок')} onClick={() => callFromChat()}>
@@ -316,6 +337,7 @@ export function Chat({ r }: { r: Room }) {
         <Icon className="morebutton" title={tr('Меню чата')} onClick={() => options(!more)}>
           <EllipsisVertical size={21} />
         </Icon>
+        </div>
         {more && (
           <div className="pop chatpop">
             <Row title={prefs.archived.includes(r.id) ? 'Вернуть из архива' : 'В архив'}

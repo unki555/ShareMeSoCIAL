@@ -237,6 +237,7 @@ export function Composer({
             extra={null}
             onClick={() => choose('image/*,video/*')}
           />
+          <Row title="Видеокружок" icon={<Video />} extra={null} onClick={()=>start(true)} />
           <Row title='Снять фото' icon={<Camera />} extra={null} onClick={() => choose('image/*', true)} />
           <Row title={tr('Файл')} icon={<File />} extra={null} onClick={() => choose('*/*')} />
         </div>
@@ -287,10 +288,11 @@ export function Composer({
         ) : (
           <>
             {!draft?.edit && (
-              <Icon title={tr('Прикрепить')} onClick={() => pop(menu === 'paper' ? '' : 'paper')}>
+              <Icon className="compose-attach" title={tr('Прикрепить')} onClick={() => pop(menu === 'paper' ? '' : 'paper')}>
                 <Paperclip size={22} />
               </Icon>
             )}
+            <div className="messageglass">
             <textarea
               ref={box}
               rows={1}
@@ -330,11 +332,7 @@ export function Composer({
             >
               <Smile />
             </Icon>
-            {!value.trim() && !draft?.edit && (
-              <Icon title='Записать видеокружок' onClick={() => start(true)}>
-                <Video size={22} />
-              </Icon>
-            )}
+            </div>
             {value.trim() || draft?.edit || pending ? (
               <Icon
                 key="send"
@@ -347,7 +345,7 @@ export function Composer({
                 {draft?.edit ? <Check /> : <SendHorizontal size={22} fill="currentColor" />}
               </Icon>
             ) : (
-              <Icon key="mic" title={tr('Записать голосовое')} onClick={() => start()}>
+              <Icon className="compose-mic" key="mic" title={tr('Записать голосовое')} onClick={() => start()}>
                 <Mic size={22} />
               </Icon>
             )}

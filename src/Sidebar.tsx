@@ -2,7 +2,7 @@ import { t, t as tr } from './lang'
 import { Stories } from './Social'
 import { Globe } from 'lucide-react'
 import {
-  Archive, ArchiveRestore, ChevronUp, ChevronDown, ShieldCheck, Bell,
+  Archive, ArchiveRestore, ArrowLeft, ChevronRight, Search, ShieldCheck, Bell,
   BellOff,
   CircleHelp,
   FolderOpen,
@@ -67,8 +67,6 @@ export function Sidebar() {
     [menu, toggle] = useState(false),
     dropdown = useRef<HTMLDivElement>(null)
   const [archiveOpen, setArchiveOpen] = useState(false)
-  const [drag, setDrag] = useState<number | null>(null)
-  const gesture = useRef<{ y: number; moved: boolean } | null>(null)
   const archived = prefs.archived || []
   const restore = (id: string) => {
     update({ archived: archived.filter((x) => x !== id) })
@@ -77,6 +75,9 @@ export function Sidebar() {
   const term = q.toLocaleLowerCase().trim().replace(/^@/, '')
   const rooms = [...data.rooms].sort((a, b) => last(b) - last(a))
   const archiveRooms = rooms.filter((r) => archived.includes(r.id))
+  const archiveUnread = archiveRooms.reduce((n,r) => n + unread(r,me),0)
+  const archiveNames = archiveRooms.map(r => label(data,r,me)).join(', ')
+  const filteredArchive = archiveRooms.filter(r => !term || label(data,r,me).toLowerCase().includes(term) || r.msgs.some(m=>preview(m).toLowerCase().includes(term)))
   const news = rooms.filter((x) => !archived.includes(x.id) && unread(x, me) > 0)
   const isNormal = ['all', 'new', 'channels'].includes(section)
   const list = rooms
@@ -158,16 +159,18 @@ export function Sidebar() {
               />
               {!!n && <b>{n}</b>}
             </span>
-            <small>{t(name)}</small>
+            <small>{t(s === 'all' ? 'Чаты' : name)}</small>
           </button>
         ))}
+        <button type="button" className="mobile-search-nav" title="Поиск" aria-label="Поиск" onClick={()=>{ select('all'); setArchiveOpen(false); setTimeout(()=>document.querySelector<HTMLInputElement>('.sidesearch input')?.focus(),50) }}><Search size={25}/></button>
       </nav>
       <aside className="sidebar">
         <div className="sidehead">
-          <h1>{t(section === 'all' ? 'Чаты' : buttons.find((b) => b[0] === section)?.[1] || '')}</h1>
-          {isNormal && <Stories />}
+          {archiveOpen && <Icon title="Назад к чатам" className="archive-back" onClick={()=>{setArchiveOpen(false);set('')}}><ArrowLeft size={22}/></Icon>}
+          <h1>{archiveOpen ? 'Архив чатов' : t(section === 'all' ? 'Чаты' : buttons.find((b) => b[0] === section)?.[1] || '')}</h1>
+          {isNormal && !archiveOpen && <Stories />}
           {offline && <span className="offline">{tr('Подключение…')}</span>}
-          {section !== 'settings' && (
+          {!archiveOpen && section !== 'settings' && (
             <div className="newwrap" ref={dropdown}>
               <Icon
                 title={tr('Создать')}
@@ -206,8 +209,19 @@ export function Sidebar() {
             <Finder value={q} onInput={set} placeholder={tr('Найти')} />
           </div>
         )}
-        <div className="sidelist" key={section}>
-          {isNormal &&
+        {isNormal && !archiveOpen && <div className="mobile-chat-filters" aria-label="Разделы чатов">
+          {(['all','new','channels'] as Section[]).map((id,i)=><button type="button" key={id} className={section===id?'active':''} onClick={()=>select(id)}>{['Все','Новые','Каналы'][i]}</button>)}
+        </div>}
+        <div className={'sidelist'+(archiveOpen?' archive-screen':'')} key={section+(archiveOpen?'-archive':'')}>
+          {isNormal && !archiveOpen && section === 'all' && !term && <button type="button" className="chatrow archive-entry" onClick={()=>{setArchiveOpen(true);set('')}}>
+            <span className="archive-avatar"><Archive size={28} strokeWidth={2.2}/></span>
+            <span className="rowtext"><b><span>Архив чатов</span></b><span className="archive-description">{archiveNames || 'Чаты, которые вы убрали из списка'}</span></span>
+            <span className="archive-meta">{archiveUnread > 0 ? <b>{archiveUnread}</b> : <ChevronRight size={19}/>}</span>
+          </button>}
+          {isNormal && archiveOpen && (
+            filteredArchive.length ? filteredArchive.map(r=><div key={r.id} className="archive-row"><button type="button" className="archive-room" onClick={()=>open(r.id)}><Avatar p={personFor(data,r,me)} size={55}/><span><b>{label(data,r,me)}</b><small>{preview(r.msgs.at(-1))}</small></span>{unread(r,me)>0&&<em>{unread(r,me)}</em>}</button><Icon title="Вернуть из архива" onClick={()=>restore(r.id)}><ArchiveRestore size={20}/></Icon></div>) : <Empty icon={<Archive size={31}/>} title={term?'Ничего не нашли':'Архив пуст'} sub={term?'Измените запрос':'Откройте меню чата и выберите «В архив»'}/>
+          )}
+          {isNormal && !archiveOpen &&
             list.map((r) => {
               const p = personFor(data, r, me),
                 lastMsg = r.msgs.at(-1),
@@ -258,7 +272,7 @@ export function Sidebar() {
                 </button>
               )
             })}
-          {isNormal && !list.length && (
+          {isNormal && !archiveOpen && !list.length && (
             <Empty
               title={term ? 'Ничего не нашли' : section === 'new' ? 'Всё прочитано' : 'Пока нет каналов'}
               sub={
@@ -354,47 +368,6 @@ export function Sidebar() {
             </>
           )}
         </div>
-        {isNormal && (
-          <section className={'archive-sheet' + (archiveOpen ? ' expanded' : '') + (drag !== null ? ' dragging' : '')}
-            style={drag === null ? undefined : { '--archive-drag': drag + 'px' } as React.CSSProperties}>
-            <button type="button" className="archive-handle" aria-expanded={archiveOpen}
-              onPointerDown={(e) => {
-                gesture.current = { y: e.clientY, moved: false }
-                e.currentTarget.setPointerCapture(e.pointerId)
-              }}
-              onPointerMove={(e) => {
-                if (!gesture.current) return
-                const dy = e.clientY - gesture.current.y
-                if (Math.abs(dy) > 7) gesture.current.moved = true
-                if (gesture.current.moved) setDrag(archiveOpen ? Math.max(0, dy) : Math.min(0, dy))
-              }}
-              onPointerUp={(e) => {
-                const g = gesture.current
-                if (g?.moved) setArchiveOpen(archiveOpen ? e.clientY - g.y < 55 : g.y - e.clientY > 55)
-                else setArchiveOpen((v) => !v)
-                gesture.current = null
-                setDrag(null)
-              }}
-              onPointerCancel={() => { gesture.current = null; setDrag(null) }}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setArchiveOpen((v) => !v) } }}>
-              <span className="archive-grabber" />
-              <Archive size={23} />
-              <span>Архив чатов <small>{archiveRooms.length ? archiveRooms.length + ' чатов' : 'Потяните вверх'}</small></span>
-              {archiveOpen ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
-            </button>
-            {archiveOpen && <div className="archive-list">
-              {!archiveRooms.length ? <Empty icon={<Archive size={32} />} title="Архив пуст" sub="В меню чата выберите «В архив»" /> :
-                archiveRooms.map((r) => <div className="archive-row" key={r.id}>
-                  <button type="button" className="archive-room" onClick={() => { setArchiveOpen(false); open(r.id) }}>
-                    <Avatar p={personFor(data, r, me)} size={49} />
-                    <span><b>{label(data,r,me)}</b><small>{preview(r.msgs.at(-1))}</small></span>
-                    {!!unread(r,me) && <em>{unread(r,me)}</em>}
-                  </button>
-                  <Icon title="Вернуть из архива" onClick={() => restore(r.id)}><ArchiveRestore size={20} /></Icon>
-                </div>)}
-            </div>}
-          </section>
-        )}
       </aside>
     </>
   )
