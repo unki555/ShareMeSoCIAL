@@ -161,3 +161,15 @@ await test('archive settings, round video, owner-only moderation and unsafe atta
   await b('login',{id:'bob',pass})
   assert.equal((await b('sync')).me,bob)
 })
+await test('custom chat folders persist per account, validate IDs and do not move messages', async () => {
+  const valid = {id:'folder-friends',title:'Друзья',rooms:['private-thread','private-thread','bad/path']}
+  await a('prefs',{size:16,folders:[valid,{...valid,title:'Duplicate'}, {id:'bad/path',title:'Bad',rooms:[]}, {id:'all',title:'Reserved',rooms:[]}, {id:'folder2',title:' Каналы ',rooms:['share-news']}]})
+  const snap=await a('sync')
+  assert.deepEqual(snap.data.preferences.folders,[{id:'folder-friends',title:'Друзья',rooms:['private-thread']},{id:'folder2',title:'Каналы',rooms:['share-news']}])
+  assert.notDeepEqual((await b('sync')).data.preferences?.folders,snap.data.preferences.folders)
+  assert.ok(snap.data.rooms.some((r:any)=>r.id==='private-thread'))
+  await a('prefs',{size:16,folders:[]})
+  const restored=await a('sync')
+  assert.deepEqual(restored.data.preferences.folders,[])
+  assert.ok(restored.data.rooms.some((r:any)=>r.id==='private-thread'&&r.msgs.length))
+})

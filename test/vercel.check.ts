@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
 import fs from 'node:fs'
-import { randomBytes } from 'node:crypto'
+import { createECDH, randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gateway } from '../server/vercel.ts'
@@ -126,5 +126,18 @@ await test('Cross-site API writes blocked', async () => {
     body: '{}',
   })
   assert.equal((await gateway(req, env, rpc)).status, 403)
+})
+await test('Push subscription storage works through the Vercel gateway and private Supabase partition',async()=>{
+  const keys=createECDH('prime256v1');keys.generateKeys()
+  const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/test-only-not-sent',keys:{p256dh:keys.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}}
+  const status=await b('push/status',{})
+  assert.equal(typeof status.publicKey,'string')
+  assert.equal(status.active,false)
+  await b('push/subscribe',{subscription})
+  assert.equal((await b('push/status',{})).active,true)
+  assert.equal((await a('push/status',{})).active,false)
+  await b('push/unsubscribe',{})
+  assert.equal((await b('push/status',{})).active,false)
+  await assert.rejects(pg.query('select * from share_data.push_subscriptions'),{code:'42501'})
 })
 await pg.close()
