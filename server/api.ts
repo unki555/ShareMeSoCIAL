@@ -1,3 +1,6 @@
+import { notifyRoom, registerPush, unregisterPush, pushStatus } from './push.ts'
+import type { PushService } from './push.ts'
+import { normalizeFolders } from '../src/model.ts'
 import { clean, verify, allowed } from '../src/model.ts'
 import type { Person, Room } from '../src/model.ts'
 import type { Tx, Store } from './db.ts'
@@ -72,6 +75,8 @@ function deviceName(ua: string) {
 }
 type Session = { uid: string; id: string; secret: string; device: string; at: number; until: number }
 type Options = {
+  push?: PushService
+  defer?: (task: Promise<void>) => void
   storage?: string
   ip?: string
   identity?: string
@@ -116,6 +121,7 @@ function prefs(raw: any) {
   settings.archived = Array.isArray(raw.archived)
     ? [...new Set(raw.archived.filter((s: any) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s)))].slice(0, 500)
     : []
+  settings.folders = normalizeFolders(raw.folders)
   return settings
 }
 export async function serve(req: Request, db: Store, opts: Options = {}) {
@@ -264,10 +270,13 @@ export async function serve(req: Request, db: Store, opts: Options = {}) {
       })
     }
     if (!secret || secret === '-') return json({ error: 'Войдите в Share' }, 401)
-    if (['password', 'action', 'admin', 'story', 'translate', 'find', 'signal'].includes(path))
+    if (['password', 'action', 'admin', 'story', 'translate', 'find', 'signal', 'push/subscribe', 'push/unsubscribe', 'push/status'].includes(path))
       await rate(db, path + key, path === 'password' ? 6 : path === 'translate' ? 20 : 150)
     const result = await db.run(async (tx) => {
-      const s = await tx.get<Session>(key)
+      const [s, syncRevision] = await Promise.all([
+        tx.get<Session>(key),
+        path === 'sync' ? tx.get<number>('revision') : Promise.resolve(undefined),
+      ])
       if (!s || s.until < now)
         return path === 'sync' ? json(null, 200, cookieFor('-')) : json({ error: 'Сеанс завершён' }, 401)
       const me = s.uid
@@ -277,10 +286,14 @@ export async function serve(req: Request, db: Store, opts: Options = {}) {
       }
       switch (path) {
         case 'sync': {
-          const last = (await tx.get<number>('presence-' + me)) || 0
+          const [presence, typingState] = await Promise.all([
+            tx.get<number>('presence-' + me),
+            tx.get('typing-' + me),
+          ])
+          const last = presence || 0
           if (now - last > 25000) tx.put('presence-' + me, now)
-          const v = (await tx.get<number>('revision')) || 0
-          const active = (await tx.get('typing-' + me)) || {}
+          const v = syncRevision || 0
+          const active = typingState || {}
           const typing: Record<string, string> = {}
           if (active.until > now) typing[active.room] = active.id
           if (url.searchParams.get('v') === String(v) && now - last < 25000)
@@ -327,8 +340,19 @@ export async function serve(req: Request, db: Store, opts: Options = {}) {
           }
           return updated(r.id)
         }
-        case 'action':
-          return updated(await change(tx, me, b, now))
+        case 'action': {
+          const response = await updated(await change(tx, me, b, now))
+          return b.op === 'send' && opts.push ? { response, room: b.room as string, sender: me } : response
+        }
+        case 'push/status':
+          return json({ publicKey: opts.push?.publicKey || '', active: await pushStatus(tx, s) })
+        case 'push/subscribe':
+          verify(opts.push, 'Push-уведомления пока недоступны на этом сервере')
+          await registerPush(tx, s, b.subscription, now)
+          return json({ active: true })
+        case 'push/unsubscribe':
+          await unregisterPush(tx, s)
+          return json({ active: false })
         case 'story':
           await storyAction(tx, me, b, now)
           return updated()
@@ -458,9 +482,15 @@ export async function serve(req: Request, db: Store, opts: Options = {}) {
       }
     })
     if (result instanceof Response) return result
+    if ('response' in result && result.response instanceof Response) {
+      const task = notifyRoom(db, opts.push!, result.room!, result.sender!).catch(() => {})
+      if (opts.defer) opts.defer(task)
+      else await task
+      return result.response
+    }
     if ('ice' in result)
       return json({ iceServers: (await opts.ice?.()) || [{ urls: 'stun:stun.l.google.com:19302' }] })
-    if (opts.translate) {
+    if (opts.translate && typeof result.translate === 'string' && typeof result.lang === 'string' && typeof result.cache === 'string') {
       const text = await opts.translate(result.translate, result.lang)
       if (text) {
         await db.run(async (tx) => tx.put(result.cache, text))

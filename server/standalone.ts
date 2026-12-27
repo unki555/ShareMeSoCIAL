@@ -9,6 +9,8 @@ if (!/^https:\/\//.test(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
   throw Error('Для внешнего доступа нужен HTTPS')
 if (!env.SHARE_DB_TOKEN) throw Error('Сначала выполните npm run setup')
 const types: Record<string, string> = {
+  '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png',
   '.html': 'text/html; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.js': 'text/javascript; charset=utf-8',

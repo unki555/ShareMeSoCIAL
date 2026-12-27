@@ -1,3 +1,4 @@
+import { configurePush } from './push.ts'
 import { createHmac } from 'node:crypto'
 import { serve } from './api.ts'
 import { postgresStore, transport } from './supabase.ts'
@@ -74,7 +75,7 @@ async function normalize(req: Request, url: URL) {
   headers.delete('content-length')
   return new Request(url, { method, headers, body })
 }
-export async function gateway(req: Request, env: Env = process.env, send: typeof fetch = fetch) {
+export async function gateway(req: Request, env: Env = process.env, send: typeof fetch = fetch, defer?: (task: Promise<void>) => void) {
   const url = new URL(req.url)
   const routed =
     url.pathname === '/api/gateway' || url.pathname === '/api/gateway.js' || url.pathname === '/api/gateway/'
@@ -120,12 +121,14 @@ export async function gateway(req: Request, env: Env = process.env, send: typeof
     ip,
     storage: 'Supabase',
     ice: () => ice(env),
+    push: configurePush(env, url.origin),
+    defer,
   })
   if (fault) return failure(fault)
   return response
 }
 export default {
-  fetch(request: Request) {
-    return gateway(request)
+  fetch(request: Request, defer?: (task: Promise<void>) => void) {
+    return gateway(request, process.env, fetch, defer)
   },
 }
