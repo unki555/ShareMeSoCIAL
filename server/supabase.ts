@@ -22,7 +22,9 @@ export function transport(token: string, send: typeof fetch = fetch): RPC {
     })
     if (!response.ok) {
       const problem = (await response.json().catch(() => ({}))) as { code?: string }
-      if (p_request.mode === 'status' && problem.code === 'PGRST202') return { pending: true }
+      if (problem.code === '42501') throw Error('SUPABASE_DENIED')
+      if (problem.code === 'PGRST202') throw Error('SUPABASE_SCHEMA')
+      if (response.status === 401 || response.status === 403) throw Error('SUPABASE_KEY')
       throw Error('Supabase request ' + response.status)
     }
     const result = await response.json()

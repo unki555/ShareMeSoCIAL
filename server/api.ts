@@ -113,6 +113,9 @@ function prefs(raw: any) {
   settings.muted = Array.isArray(raw.muted)
     ? raw.muted.filter((s: any) => typeof s === 'string' && s.length <= 80).slice(0, 500)
     : []
+  settings.archived = Array.isArray(raw.archived)
+    ? [...new Set(raw.archived.filter((s: any) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s)))].slice(0, 500)
+    : []
   return settings
 }
 export async function serve(req: Request, db: Store, opts: Options = {}) {
@@ -153,6 +156,7 @@ export async function serve(req: Request, db: Store, opts: Options = {}) {
     if (path === 'sync' && (!secret || secret === '-'))
       return json(null, 200, cookie ? undefined : cookieFor('-'))
     async function establish(tx: Tx, id: string, created = false) {
+      verify(!(await tx.get('suspended-' + id)), 'Аккаунт ограничен')
       const raw = uid() + uid(),
         digest = 'session-' + (await hash(raw + ':' + context))
       const s = { uid: id, id: uid(), secret: digest, device: browser, at: now, until: now + age }
@@ -328,9 +332,11 @@ export async function serve(req: Request, db: Store, opts: Options = {}) {
         case 'story':
           await storyAction(tx, me, b, now)
           return updated()
-        case 'admin':
-          await admin(tx, me, b)
+        case 'admin': {
+          const result = await admin(tx, me, b)
+          if (b.mode === 'overview' || b.mode === 'lookup') return json(result)
           return updated()
+        }
         case 'prefs':
           tx.put('prefs-' + me, prefs(b))
           return updated()

@@ -216,6 +216,41 @@ export async function storyAction(tx: Tx, me: string, b: any, now: number) {
 }
 export async function admin(tx: Tx, me: string, b: any) {
   verify((await tx.get('owner')) === me, 'Нет доступа')
+  if (b.mode === 'overview') {
+    const officialRoom = await tx.get<Room>('room-' + official)
+    const members = [...new Set(officialRoom?.members || [])]
+    const page = Math.max(0, Math.min(10000, Math.floor(Number(b.page) || 0)))
+    const users = await Promise.all(members.slice(page * 30, (page + 1) * 30).map(async (id) => {
+      const [p, suspended] = await Promise.all([tx.get<Person>('user-' + id), tx.get('suspended-' + id)])
+      return p ? { id, name:p.name, handle:p.handle, verified:!!p.verified, suspended:!!suspended, owner:id===me } : null
+    }))
+    return { total: members.length, page, users: users.filter(Boolean), officialOwner: officialRoom?.owner === me }
+  }
+  if (b.mode === 'lookup') {
+    const name = await tx.get('handle-' + handle(b.handle))
+    verify(name, 'Имя не найдено')
+    if (name.type === 'user') {
+      const p = await user(tx,name.id)
+      return { user:{ id:p.id, name:p.name, handle:p.handle, verified:!!p.verified, suspended:!!(await tx.get('suspended-'+p.id)), owner:p.id===me } }
+    }
+    const r = await tx.get<Room>('room-' + name.id)
+    verify(r && ['channel','group'].includes(r.kind))
+    return { room:{ id:r.id,title:r.title,handle:r.handle,kind:r.kind,verified:!!r.verified,members:r.members.length } }
+  }
+  if (b.mode === 'suspend') {
+    verify(typeof b.suspended === 'boolean')
+    const name = await tx.get('handle-' + handle(b.handle))
+    verify(name?.type === 'user' && name.id !== me, 'Нельзя ограничить владельца')
+    await user(tx,name.id)
+    if (b.suspended) {
+      tx.put('suspended-'+name.id, true)
+      const sessions = (await tx.get<any[]>('sessions-'+name.id)) || []
+      for (const s of sessions) tx.del(s.secret)
+      tx.put('sessions-'+name.id,[])
+      tx.del('presence-'+name.id)
+    } else tx.del('suspended-'+name.id)
+    return
+  }
   if (b.mode === 'claim') {
     const r = await readRoom(tx, official)
     verify(r)
