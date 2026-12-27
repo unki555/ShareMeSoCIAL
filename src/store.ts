@@ -2,12 +2,35 @@ import { useEffect, useRef, useState } from 'react'
 import type { Command, Data } from './model'
 import { who } from './model'
 export async function api(path: string, body?: object) {
-  const r = await fetch(
-    '/api/' + path,
-    body
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-      : { cache: 'no-store' },
-  )
+  let init: RequestInit = { cache: 'no-store', credentials: 'same-origin' }
+  if (body) {
+    init.method = 'POST'
+    const command = body as { op?: string; msg?: { file?: { url: string } } }
+    const attachment = command.msg?.file
+    if (
+      path === 'action' &&
+      command.op === 'send' &&
+      attachment &&
+      attachment.url.length > 3900000 &&
+      attachment.url.startsWith('data:')
+    ) {
+      const data = new FormData()
+      const blob = await (await fetch(attachment.url)).blob()
+      data.set('attachment', blob, 'upload')
+      data.set(
+        'command',
+        JSON.stringify({ ...command, msg: { ...command.msg, file: { ...attachment, url: '' } } }),
+      )
+      init.body = data
+    } else {
+      init.headers = { 'Content-Type': 'application/json' }
+      init.body = JSON.stringify(body)
+    }
+  }
+  const r = await fetch('/api/' + path, init)
+  if (r.status === 413) throw Error('Размер файла превышает лимит сервера.')
+  if (!r.headers.get('content-type')?.includes('application/json'))
+    throw Error('Сервер не вернул данные Share. Проверьте маршрут /api/health на Vercel.')
   const obj = await r.json()
   if (!r.ok) throw Error(obj.error || 'Ошибка соединения')
   return obj

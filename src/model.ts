@@ -35,6 +35,7 @@ export type Attachment = {
   name: string
   size: number
   seconds?: number
+  round?: boolean
 }
 export type Msg = {
   id: string
@@ -106,7 +107,7 @@ export const preview = (m?: Msg) =>
   !m
     ? 'Нет сообщений'
     : m.text ||
-      { image: 'Фотография', file: m.file?.name, voice: 'Голосовое сообщение', video: 'Видео' }[
+      { image: 'Фотография', file: m.file?.name, voice: 'Голосовое сообщение', video: m.file?.round ? 'Видеокружок' : 'Видео' }[
         m.file?.kind || 'file'
       ] ||
       'Сообщение'
@@ -251,10 +252,12 @@ export function mutate(data: Data, me: string, c: Command, now = Date.now()) {
           typeof file.name === 'string' &&
           file.name.length <= 255 &&
           Number.isFinite(file.size) &&
-          file.size <= 4194304,
+          file.size > 0 && file.size <= 4194304,
         'Файл слишком большой',
       )
       verify(['image', 'file', 'voice', 'video'].includes(file.kind))
+      verify(file.round === undefined || (file.kind === 'video' && typeof file.round === 'boolean'))
+      if (file.round) verify(typeof file.seconds === 'number' && Number.isFinite(file.seconds) && file.seconds > 0 && file.seconds <= 65, 'Некорректная длительность видео')
       const prefix =
         file.kind === 'file' ? 'application/octet-stream' : file.kind === 'voice' ? 'audio' : file.kind
       verify(
@@ -278,6 +281,7 @@ export function mutate(data: Data, me: string, c: Command, now = Date.now()) {
             name: file.name,
             size: file.size,
             seconds: Number(file.seconds) || 0,
+            ...(file.kind === 'video' && file.round ? { round: true } : {}),
           }
         : undefined,
     })

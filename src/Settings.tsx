@@ -1,6 +1,7 @@
 import { t, t as tr } from './lang'
 import { HandleField, Languages } from './Auth'
 import { About } from './Social'
+import { Admin } from './Admin'
 import { ChevronRight } from 'lucide-react'
 import {
   Bell,
@@ -99,7 +100,8 @@ export function Settings() {
       'Завершить',
     )
   return (
-    <Panel title={settings.find((s) => s.id === id)?.name || 'Настройки'}>
+    <Panel title={id === 'admin' ? 'Управление Share' : settings.find((s) => s.id === id)?.name || 'Настройки'}>
+      {id === 'admin' && <Admin />}
       {id === 'profile' && (
         <div className="profileedit">
           <PhotoPicker value={photo} change={change} />

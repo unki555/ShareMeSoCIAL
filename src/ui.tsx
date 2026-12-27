@@ -42,6 +42,7 @@ export const prefsDefault = {
   size: 16,
   enter: true,
   muted: [] as string[],
+  archived: [] as string[],
 }
 export type Prefs = typeof prefsDefault
 export type Nav = { page: Page; id?: string; topic?: string }
@@ -443,8 +444,27 @@ export function AudioClip({ file }: { file: Attachment }) {
     </div>
   )
 }
+export function RoundVideo({ f }: { f: Attachment }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [progress, setProgress] = useState(0)
+  return <button type="button" className="round-video" aria-label={playing ? 'Пауза' : 'Воспроизвести видеокружок'} onClick={(e) => {
+    e.stopPropagation()
+    const v = ref.current
+    if (!v) return
+    if (v.paused) void v.play().catch(() => setPlaying(false))
+    else v.pause()
+  }} onDoubleClick={e => e.stopPropagation()}>
+    <video ref={ref} src={f.url} playsInline preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+      onEnded={() => setPlaying(false)} onTimeUpdate={() => { const v = ref.current; if (v && Number.isFinite(v.duration)) setProgress(v.currentTime / v.duration) }}/>
+    <svg className="round-progress" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" strokeDasharray={301.6} strokeDashoffset={301.6*(1-progress)} /></svg>
+    {!playing && <Play className="round-play" size={40} fill="white" />}
+    <span className="round-time">{clock(f.seconds || 0)}</span>
+  </button>
+}
 export function FileView({ f }: { f: Attachment }) {
   const { show } = useApp()
+  if (f.kind === 'video' && f.round) return <RoundVideo f={f} />
   if (f.kind === 'image' || f.kind === 'video')
     return (
       <button className="photo" aria-label={tr('Открыть вложение')} onClick={() => show(f)}>

@@ -1,6 +1,6 @@
 import { t, t as tr } from './lang'
 import {
-  Camera,
+  Camera, Video,
   Check,
   File,
   Image as ImageIcon,
@@ -41,7 +41,11 @@ export function Composer({
     [menu, pop] = useState(''),
     [file, attach] = useState<Attachment>(),
     [rec, recording] = useState(false),
-    [secs, seconds] = useState(0)
+    [secs, seconds] = useState(0),
+    [round, setRound] = useState(false),
+    [streamPreview, setStreamPreview] = useState<MediaStream>()
+  const previewVideo = useRef<HTMLVideoElement>(null), starting = useRef(false)
+  useEffect(() => { if (previewVideo.current && streamPreview) previewVideo.current.srcObject = streamPreview }, [streamPreview])
   const box = useRef<HTMLTextAreaElement>(null),
     input = useRef<HTMLInputElement>(null),
     bar = useRef<HTMLDivElement>(null)
@@ -64,8 +68,8 @@ export function Composer({
     return () => clearInterval(tick)
   }, [rec])
   useEffect(() => {
-    if (secs >= 90 && recorder.current?.state === 'recording') recorder.current.stop()
-  }, [secs])
+    if (secs >= (round ? 45 : 90) && recorder.current?.state === 'recording') recorder.current.stop()
+  }, [secs, round])
   useLayoutEffect(() => {
     const t = box.current
     if (t) {
@@ -146,47 +150,65 @@ export function Composer({
     else i.removeAttribute('capture')
     i.click()
   }
-  async function start() {
+  async function start(video = false) {
+    if (starting.current || recorder.current?.state === 'recording') return
+    starting.current = true
     pop('')
     let stream: MediaStream | undefined
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream = await navigator.mediaDevices.getUserMedia(video ? { audio: true, video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } } : { audio: true })
       if (!mounted.current) {
         stream.getTracks().forEach((t) => t.stop())
         return
       }
       const chunks: Blob[] = []
-      const media = new MediaRecorder(stream, { audioBitsPerSecond: 64000 })
+      const options: MediaRecorderOptions = video
+        ? { videoBitsPerSecond: 450000, audioBitsPerSecond: 48000 }
+        : { audioBitsPerSecond: 64000 }
+      if (video) {
+        const mime = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))
+        if (mime) options.mimeType = mime
+      }
+      const media = new MediaRecorder(stream, options)
       const start = Date.now()
       recorder.current = media
       abort.current = false
+      let bytes = 0
       media.ondataavailable = (e) => {
-        if (e.data.size) chunks.push(e.data)
+        if (e.data.size) { chunks.push(e.data); bytes += e.data.size }
+        if (bytes >= 3600000 && media.state === 'recording') media.stop()
       }
       media.onstop = async () => {
         stream!.getTracks().forEach((t) => t.stop())
         if (!mounted.current) return
         recording(false)
+        setStreamPreview(undefined)
+        setRound(false)
         seconds(0)
         if (abort.current || !chunks.length) return
         const type = media.mimeType.split(';')[0]
         const b = new Blob(chunks, { type })
+        if (!b.size || b.size > 4194304) { toast('Запись превышает 4 МБ'); return }
+        if (video && !/^video\/(mp4|webm)$/.test(type)) { toast('Формат записи не поддерживается'); return }
         const url = await readFile(b)
         if (mounted.current)
           await send({
-            kind: 'voice',
+            kind: video ? 'video' : 'voice',
+            ...(video ? { round: true } : {}),
             url,
-            name: 'Голосовое.' + type.split('/')[1],
+            name: (video ? 'Видеокружок.' : 'Голосовое.') + type.split('/')[1],
             seconds: Math.max(1, (Date.now() - start) / 1000),
             size: b.size,
           })
       }
-      media.start()
+      setRound(video)
+      if (video) setStreamPreview(stream)
+      media.start(1000)
       recording(true)
     } catch {
       stream?.getTracks().forEach((t) => t.stop())
-      toast('Для записи разрешите доступ к микрофону в браузере')
-    }
+      toast(video ? 'Разрешите доступ к камере и микрофону' : 'Для записи разрешите доступ к микрофону в браузере')
+    } finally { starting.current = false }
   }
   function insert(e: string) {
     const b = box.current!
@@ -215,6 +237,7 @@ export function Composer({
             extra={null}
             onClick={() => choose('image/*,video/*')}
           />
+          <Row title='Снять фото' icon={<Camera />} extra={null} onClick={() => choose('image/*', true)} />
           <Row title={tr('Файл')} icon={<File />} extra={null} onClick={() => choose('*/*')} />
         </div>
       )}
@@ -239,6 +262,7 @@ export function Composer({
           e.target.value = ''
         }}
       />
+      {rec && round && <div className="round-record"><video ref={previewVideo} autoPlay muted playsInline /><span>● {clock(secs)}</span></div>}
       <div className="composebar">
         {rec ? (
           <>
@@ -307,8 +331,8 @@ export function Composer({
               <Smile />
             </Icon>
             {!value.trim() && !draft?.edit && (
-              <Icon title={tr('Камера')} onClick={() => choose('image/*', true)}>
-                <Camera size={22} />
+              <Icon title='Записать видеокружок' onClick={() => start(true)}>
+                <Video size={22} />
               </Icon>
             )}
             {value.trim() || draft?.edit || pending ? (
@@ -323,7 +347,7 @@ export function Composer({
                 {draft?.edit ? <Check /> : <SendHorizontal size={22} fill="currentColor" />}
               </Icon>
             ) : (
-              <Icon key="mic" title={tr('Записать голосовое')} onClick={start}>
+              <Icon key="mic" title={tr('Записать голосовое')} onClick={() => start()}>
                 <Mic size={22} />
               </Icon>
             )}

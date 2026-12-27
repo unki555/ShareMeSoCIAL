@@ -15,6 +15,7 @@ import type { Attachment } from './model'
 import { label, onlineMode, preview, uid } from './model'
 import './panels.css'
 import './next.css'
+import './glass.css'
 import type { UserState } from './store'
 import { api, loadUser, local, save, useSession } from './store'
 import type { CallRecord, Nav, Page, Prefs, Section } from './ui'
@@ -47,11 +48,26 @@ function App({ initial, exit }: { initial: UserState; exit: () => void }) {
   const nav = stack.at(-1)!
   const room = data.rooms.find((x) => x.id === nav.id)
   const topic = nav.topic
-  function update(s: Partial<Prefs>) {
-    const next = { ...prefs, ...s }
+  const pendingPrefs = useRef(0)
+  const prefsRef = useRef(prefs)
+  const prefsQueue = useRef<Promise<unknown>>(Promise.resolve())
+  useEffect(() => {
+    if (pendingPrefs.current || !data.preferences) return
+    const next = { ...prefsDefault, ...prefsRef.current, ...data.preferences }
+    if (JSON.stringify(next) === JSON.stringify(prefsRef.current)) return
+    prefsRef.current = next
     setPrefs(next)
     save(key, next)
-    void session.request('prefs', next)
+  }, [data.preferences])
+  function update(s: Partial<Prefs>) {
+    const next = { ...prefsRef.current, ...s }
+    prefsRef.current = next
+    setPrefs(next)
+    save(key, next)
+    pendingPrefs.current++
+    prefsQueue.current = prefsQueue.current.then(async () => {
+      await session.request('prefs', next)
+    }).finally(() => { pendingPrefs.current-- })
   }
   function go(page: Page, id?: string, topic?: string) {
     const item = { page, id, topic }
@@ -306,19 +322,25 @@ function App({ initial, exit }: { initial: UserState; exit: () => void }) {
 }
 function Root() {
   const [initial, put] = useState<UserState | null>(),
-    [error, fail] = useState(false)
+    [error, fail] = useState('')
   function load() {
-    fail(false)
+    fail('')
     loadUser()
       .then(put)
-      .catch(() => fail(true))
+      .catch((e) =>
+        fail(
+          e instanceof Error && /^[А-ЯЁ]/.test(e.message) ? e.message : tr('Не удалось подключиться к Share'),
+        ),
+      )
   }
   useEffect(load, [])
   if (error)
     return (
       <div className="loading">
         <Brand />
-        <p>{tr('Не удалось подключиться к Share')}</p>
+        <p style={{ maxWidth: 'min(90vw,420px)', textAlign: 'center', lineHeight: 1.55 }} role="alert">
+          {error}
+        </p>
         <button className="link" onClick={load}>
           {tr('Повторить')}
         </button>

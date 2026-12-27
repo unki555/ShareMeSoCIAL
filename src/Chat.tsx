@@ -1,7 +1,7 @@
 import { t, t as tr } from './lang'
 import { Post } from './Social'
 import {
-  ArrowDown,
+  Archive, ArchiveRestore, ArrowDown,
   ArrowLeft,
   Bell,
   BellOff,
@@ -318,6 +318,15 @@ export function Chat({ r }: { r: Room }) {
         </Icon>
         {more && (
           <div className="pop chatpop">
+            <Row title={prefs.archived.includes(r.id) ? 'Вернуть из архива' : 'В архив'}
+              icon={prefs.archived.includes(r.id) ? <ArchiveRestore /> : <Archive />}
+              extra={null}
+              onClick={action(() => {
+                const was = prefs.archived.includes(r.id)
+                update({ archived: was ? prefs.archived.filter((id) => id !== r.id) : [...prefs.archived, r.id] })
+                toast(was ? 'Чат возвращён' : 'Чат в архиве')
+                if (!was) back()
+              })} />
             <Row
               title={tr('Информация')}
               icon={<UserRound />}
@@ -483,6 +492,7 @@ export function Chat({ r }: { r: Room }) {
                         className={
                           'bubble ' +
                           (hasImage ? 'hasphoto ' : '') +
+                          (a.file?.round ? 'round-message ' : '') +
                           (jumbo ? 'jumbo ' : '') +
                           (r.id === 'share-news' ? 'official ' : '') +
                           (results[index]?.id === a.id ? 'highlight' : '')
