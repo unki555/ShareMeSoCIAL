@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Command, Data } from './model'
 import { who } from './model'
-export async function api(path: string, body?: object) {
-  let init: RequestInit = { cache: 'no-store', credentials: 'same-origin' }
+import { createSyncLoop } from './sync'
+export async function api(path: string, body?: object, signal?: AbortSignal) {
+  let init: RequestInit = { cache: 'no-store', credentials: 'same-origin', signal }
   if (body) {
     init.method = 'POST'
     const command = body as { op?: string; msg?: { file?: { url: string } } }
@@ -56,7 +57,9 @@ export function useSession(initial: UserState, signOut: () => void, toast: (msg:
     [typing, type] = useState<Record<string, string>>({}),
     [offline, down] = useState(false)
   const current = useRef(state),
-    alive = useRef(true)
+    alive = useRef(true),
+    activity = useRef(() => {}),
+    invalidate = useRef(() => {})
   function change(next: UserState) {
     if (!alive.current || next.me !== initial.me || !next.data || next.version < current.current.version)
       return
@@ -65,38 +68,72 @@ export function useSession(initial: UserState, signOut: () => void, toast: (msg:
   }
   useEffect(() => {
     alive.current = true
-    let busy = false
-    async function tick() {
-      if (busy || document.hidden) return
-      busy = true
-      try {
-        const next = await api('sync?v=' + current.current.version)
-        if (!alive.current) return
-        if (next?.me !== initial.me) {
-          signOut()
-          return
+    let disposed = false
+    let aborted: AbortController | undefined
+    const loop = createSyncLoop({
+      visible: () => !document.hidden,
+      online: () => navigator.onLine !== false,
+      run: async () => {
+        const controller = new AbortController()
+        aborted = controller
+        const timeout = setTimeout(() => controller.abort(), 20000)
+        try {
+          const next = await api('sync?v=' + current.current.version, undefined, controller.signal)
+          if (disposed) return true
+          if (next?.me !== initial.me) {
+            loop.stop()
+            signOut()
+            return true
+          }
+          if (next.version >= current.current.version) {
+            if (next.version > current.current.version || Object.keys(next.typing || {}).length) loop.activity()
+            change(next)
+            type(next.typing || {})
+          }
+          down(false)
+          return true
+        } catch {
+          if (!disposed) down(true)
+          return false
+        } finally {
+          clearTimeout(timeout)
+          aborted = undefined
         }
-        change(next)
-        type(next.typing || {})
-        down(false)
-      } catch {
-        down(true)
-      } finally {
-        busy = false
+      },
+    })
+    let channel: BroadcastChannel | undefined
+    try {
+      channel = new BroadcastChannel('share-sync-' + initial.me)
+      channel.onmessage = (event) => {
+        if (event.data === 'invalidate') loop.wake()
       }
-    }
-    const timer = window.setInterval(tick, 2100)
-    document.addEventListener('visibilitychange', tick)
+    } catch {}
+    activity.current = loop.activity
+    invalidate.current = () => { try { channel?.postMessage('invalidate') } catch {} }
+    const disconnected = () => { down(true); loop.wake() }
+    document.addEventListener('visibilitychange', loop.wake)
+    window.addEventListener('online', loop.wake)
+    window.addEventListener('offline', disconnected)
+    loop.wake()
     return () => {
+      disposed = true
       alive.current = false
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', tick)
+      loop.stop()
+      aborted?.abort()
+      channel?.close()
+      activity.current = () => {}
+      invalidate.current = () => {}
+      document.removeEventListener('visibilitychange', loop.wake)
+      window.removeEventListener('online', loop.wake)
+      window.removeEventListener('offline', disconnected)
     }
   }, [])
   async function request(path: string, body: object): Promise<string | false> {
     try {
+      activity.current()
       const result = await api(path, body)
       change(result)
+      if (result?.me === initial.me && result.data) invalidate.current()
       return result.id || 'ok'
     } catch (e) {
       toast((e as Error).message)

@@ -1,0 +1,82 @@
+.app .msg:not(.system) .bubble:not(.jumbo):not(.round-message) {
+  --tail-color: #343641;
+  border-radius: 20px;
+}
+.app .msg:not(.system) .bubble:not(.jumbo):not(.round-message):not(.hasphoto) { padding-inline: 12px; }
+.app.light .msg:not(.system) .bubble:not(.jumbo):not(.round-message) {
+  --tail-color: #fff;
+}
+.app .msg.mine .bubble:not(.jumbo):not(.round-message),
+.app.light .msg.mine .bubble:not(.jumbo):not(.round-message) {
+  --tail-color: #4263ee;
+}
+.app .msg:not(.mine):not(.first):not(.system) .bubble:not(.jumbo):not(.round-message) {
+  border-top-left-radius: 7px;
+}
+.app .msg:not(.mine):not(.last):not(.system) .bubble:not(.jumbo):not(.round-message) {
+  border-bottom-left-radius: 7px;
+}
+.app .msg.mine:not(.first) .bubble:not(.jumbo):not(.round-message) {
+  border-top-right-radius: 7px;
+}
+.app .msg.mine:not(.last) .bubble:not(.jumbo):not(.round-message) {
+  border-bottom-right-radius: 7px;
+}
+.app .msg.last:not(.system) .bubble:not(.jumbo):not(.round-message)::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  bottom: 0;
+  width: 15px;
+  height: 17px;
+  background: var(--tail-color);
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 17'%3E%3Cpath d='M9 0H15V12C12 15 6 17 0 17 6 13 8 8 9 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 17'%3E%3Cpath d='M9 0H15V12C12 15 6 17 0 17 6 13 8 8 9 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.app .msg.last:not(.mine):not(.system) .bubble:not(.jumbo):not(.round-message) {
+  border-bottom-left-radius: 6px;
+}
+.app .msg.mine.last .bubble:not(.jumbo):not(.round-message) {
+  border-bottom-right-radius: 6px;
+}
+.app .msg.mine.last .bubble:not(.jumbo):not(.round-message)::after {
+  left: auto;
+  right: -7px;
+  transform: scaleX(-1);
+}
+.app .msg .bubble.hasphoto:not(.round-message) {
+  padding: 5px 5px 7px;
+}
+.app .msg .contentline { line-height: 1.32; }
+.app .msg:not(.first) { margin-top: 2px; }
+.app .msg.first { margin-top: 9px; }
+.app .date + .msg.first { margin-top: 0; }
+.app.wall main:before,
+.app.wall .appearance:before {
+  background-image: url('/share-space-pattern.png');
+  background-position: center;
+  background-repeat: repeat;
+  background-size: 530px auto;
+  opacity: .8;
+  mix-blend-mode: normal;
+  filter: invert(1) hue-rotate(180deg);
+  pointer-events: none;
+}
+.app.light.wall main:before,
+.app.light.wall .appearance:before {
+  filter: none;
+  opacity: .68;
+}
+.app.wall:not(.light) .bird > img {
+  filter: brightness(0) saturate(100%) invert(65%) sepia(13%) saturate(603%) hue-rotate(165deg) brightness(94%) contrast(89%);
+}
+.app.light.wall .bird > img {
+  filter: brightness(0) saturate(100%) invert(32%) sepia(10%) saturate(1046%) hue-rotate(164deg) brightness(94%) contrast(87%);
+}
+.app.wall .qr .bird img, .app.light.wall .qr .bird img { filter: brightness(0); }
+@media (max-width:760px) {
+  .app .msg.first { margin-top: 7px; }
+  .app .date + .msg.first { margin-top: 0; }
+  .app.wall main:before,.app.wall .appearance:before { background-size: 410px auto; }
+}

@@ -63,6 +63,21 @@ export type Room = {
   seen: Record<string, number>
   created: number
 }
+export type ChatFolder = { id: string; title: string; rooms: string[] }
+export function normalizeFolders(input: unknown): ChatFolder[] {
+  if (!Array.isArray(input)) return []
+  const result: ChatFolder[] = [], ids = new Set<string>()
+  for (const raw of input.slice(0, 40)) {
+    if (!raw || typeof raw !== 'object') continue
+    const { id, title, rooms } = raw as Record<string, unknown>
+    if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,60}$/.test(id) || ids.has(id) || ['all','new','channels'].includes(id)) continue
+    if (typeof title !== 'string' || !title.trim() || title.length > 32 || !Array.isArray(rooms)) continue
+    ids.add(id)
+    result.push({id,title:title.trim(),rooms:[...new Set(rooms.filter((r):r is string=>typeof r==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(r)))].slice(0,500)})
+    if(result.length>=12)break
+  }
+  return result
+}
 export type Data = {
   admin?: boolean
   stories?: Story[]

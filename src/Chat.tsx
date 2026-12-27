@@ -454,7 +454,7 @@ export function Chat({ r }: { r: Room }) {
                 p = who(data, a.by)
               const date = !prev || day(prev.at) !== day(a.at),
                 first = date || prev.by !== a.by || a.at - prev.at > 240000
-              const last = !next || next.by !== a.by || next.at - a.at > 240000
+              const last = !next || day(next.at) !== day(a.at) || next.by !== a.by || next.at - a.at > 240000
               const reply = a.reply ? r.msgs.find((z) => z.id === a.reply) : null
               const hasImage = a.file && ['image', 'video'].includes(a.file.kind)
               const seen =

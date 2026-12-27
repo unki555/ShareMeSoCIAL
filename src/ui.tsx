@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import type { Attachment, Data, Msg, Person, Room } from './model'
+import type { Attachment, ChatFolder, Data, Msg, Person, Room } from './model'
 import { clock, count, day, label, peer, time, who } from './model'
 import type { useSession } from './store'
 export type Page =
@@ -43,6 +43,7 @@ export const prefsDefault = {
   enter: true,
   muted: [] as string[],
   archived: [] as string[],
+  folders: [] as ChatFolder[],
 }
 export type Prefs = typeof prefsDefault
 export type Nav = { page: Page; id?: string; topic?: string }

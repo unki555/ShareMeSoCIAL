@@ -1,3 +1,4 @@
+import { pushStatus, enablePush, disablePush, pushSupported } from './push'
 import { t, t as tr } from './lang'
 import { HandleField, Languages } from './Auth'
 import { About } from './Social'
@@ -35,6 +36,23 @@ export function Settings() {
     [old, prev] = useState(''),
     [next, pass] = useState(''),
     [sessions, list] = useState<Session[]>([])
+  const [push, setPush] = useState(false)
+  const [pushBusy, setPushBusy] = useState(false)
+  useEffect(() => {
+    if (id !== 'notifications') return
+    pushStatus().then(setPush).catch(() => setPush(false))
+  }, [id])
+  async function togglePush() {
+    if (pushBusy) return
+    setPushBusy(true)
+    try {
+      if (push) await disablePush()
+      else await enablePush()
+      setPush(!push)
+      toast(push ? 'Push-уведомления отключены' : 'Push-уведомления включены')
+    } catch (e) { toast((e as Error).message) }
+    finally { setPushBusy(false) }
+  }
   const url = location.origin + location.pathname
   function devices() {
     if (onlineMode)
@@ -166,6 +184,15 @@ export function Settings() {
           </div>
           <div className="card">
             <Row
+              icon={<Bell />}
+              title="Push-уведомления на этом устройстве"
+              sub={pushBusy ? 'Подключение…' : pushSupported() ? 'Уведомления даже при закрытом Share, без текста сообщений' : 'На iPhone добавьте Share на экран «Домой» через Safari'}
+              onClick={togglePush}
+              extra={<Toggle on={push} />}
+            />
+          </div>
+          <div className="card">
+            <Row
               title={tr('Чаты без звука')}
               sub={String(prefs.muted.length)}
               extra={prefs.muted.length ? <span className="blue">{tr('Включить все')}</span> : null}
@@ -275,7 +302,7 @@ export function Settings() {
             />
             <Row
               icon={<Wallpaper />}
-              title={tr('Мягкий градиент')}
+              title={tr('Обои Share: Космос')}
               onClick={() => update({ wallpaper: !prefs.wallpaper })}
               extra={<Toggle on={prefs.wallpaper} />}
             />

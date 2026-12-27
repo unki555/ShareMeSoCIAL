@@ -2,7 +2,7 @@ import { t, t as tr } from './lang'
 import { Stories } from './Social'
 import { Globe } from 'lucide-react'
 import {
-  Archive, ArchiveRestore, ArrowLeft, ChevronRight, Search, ShieldCheck, Bell,
+  Archive, ArchiveRestore, ArrowLeft, ChevronRight, Search, ShieldCheck, Bell, Check, Pencil, Trash2, FolderPlus,
   BellOff,
   CircleHelp,
   FolderOpen,
@@ -28,11 +28,11 @@ import {
   Video,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { day, label, last, onlineMode, peer, preview, time, unread, validHandle } from './model'
-import type { Person, Room } from './model'
+import { day, label, last, onlineMode, peer, preview, time, unread, validHandle, normalizeFolders, uid } from './model'
+import type { ChatFolder, Person, Room } from './model'
 import { api } from './store'
 import type { Section } from './ui'
-import { Avatar, Bird, Checks, Empty, Finder, Icon, moment, personFor, Row, useApp, Verify } from './ui'
+import { Avatar, Bird, Checks, Dialog, Empty, Finder, Icon, moment, personFor, Row, useApp, Verify } from './ui'
 export const settings = [
   { id: 'profile', name: 'Мой профиль', icon: UserRound },
   { id: 'invite', name: 'Пригласить друзей', icon: Link2, line: true },
@@ -73,6 +73,51 @@ export function Sidebar() {
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [remote, setRemote] = useState<{term:string; user?:Person; room?:Pick<Room,'id'|'title'|'photo'|'kind'|'handle'|'verified'>; status:'loading'|'done'|'error'}>()
   const [opening, setOpening] = useState(false)
+  const folders = normalizeFolders(prefs.folders)
+  const [activeFolder,setActiveFolder] = useState('')
+  const [folderDialog,setFolderDialog] = useState(false)
+  const [editingFolder,setEditingFolder] = useState('')
+  const [folderTitle,setFolderTitle] = useState('')
+  const [folderRooms,setFolderRooms] = useState<string[]>([])
+  const [folderQuery,setFolderQuery] = useState('')
+  const swipe = useRef<{x:number;y:number}|null>(null)
+  const selectedFolder = folders.find(f=>f.id===activeFolder)
+  const folderTabs: {id:string;title:string}[] = [{id:'all',title:'Все'},{id:'new',title:'Новые'},{id:'channels',title:'Каналы'},...folders.map(({id,title})=>({id,title}))]
+  const currentTab=selectedFolder?.id || section
+  function selectFolder(id:string) {
+    setArchiveOpen(false)
+    set('')
+    if(['all','new','channels'].includes(id)){setActiveFolder('');select(id as Section)}
+    else {setActiveFolder(id);select('all')}
+  }
+  function editFolder(folder?: ChatFolder) {
+    if (!folder && folders.length>=12){toast('Можно создать не более 12 папок');return}
+    setEditingFolder(folder?.id||'')
+    setFolderTitle(folder?.title||'')
+    setFolderRooms(folder?.rooms||[])
+    setFolderQuery('')
+    setFolderDialog(true)
+  }
+  function saveFolder(){
+    const title=folderTitle.trim()
+    if(!title || title.length>32)return
+    const id=editingFolder||uid()
+    const value={id,title,rooms:[...new Set(folderRooms)]}
+    update({folders:normalizeFolders(editingFolder?folders.map(f=>f.id===id?value:f):[...folders,value])})
+    setFolderDialog(false)
+    selectFolder(id)
+    toast(editingFolder?'Папка обновлена':'Папка создана')
+  }
+  function removeFolder(){
+    if(!editingFolder)return
+    const id=editingFolder
+    confirm('Удалить папку?', 'Чаты останутся, удалится только папка.',()=>{
+      update({folders:folders.filter(f=>f.id!==id)})
+      setFolderDialog(false)
+      if(activeFolder===id)selectFolder('all')
+      toast('Папка удалена')
+    },'Удалить')
+  }
   const archived = prefs.archived || []
   const restore = (id: string) => {
     update({ archived: archived.filter((x) => x !== id) })
@@ -104,6 +149,7 @@ export function Sidebar() {
   const matchGlobal = remote?.term === term ? remote : undefined
   const list = rooms
     .filter((r) => !archived.includes(r.id))
+    .filter(r => !selectedFolder || selectedFolder.rooms.includes(r.id))
     .filter((r) =>
       section === 'channels'
         ? r.kind === 'channel'
@@ -148,6 +194,7 @@ export function Sidebar() {
     set('')
     toggle(false)
     setArchiveOpen(false)
+    if(section!=='all')setActiveFolder('')
   }, [section])
   useEffect(() => {
     if (!menu) return
@@ -183,6 +230,7 @@ export function Sidebar() {
             onClick={() => {
               set('')
               setArchiveOpen(false)
+              setActiveFolder('')
               select(s)
             }}
             className={'navitem nav-' + s + (s === section ? ' current' : '')}
@@ -199,7 +247,7 @@ export function Sidebar() {
             <small>{t(s === 'all' ? 'Чаты' : name)}</small>
           </button>
         ))}
-        <button type="button" className="mobile-search-nav" title="Поиск" aria-label="Поиск" onClick={()=>{ select('all'); setArchiveOpen(false); setTimeout(()=>document.querySelector<HTMLInputElement>('.sidesearch input')?.focus(),50) }}><Search size={25}/></button>
+        <button type="button" className="mobile-search-nav" title="Поиск" aria-label="Поиск" onClick={()=>{ select('all'); setActiveFolder(''); setArchiveOpen(false); setTimeout(()=>document.querySelector<HTMLInputElement>('.sidesearch input')?.focus(),50) }}><Search size={25}/></button>
       </nav>
       <aside className="sidebar">
         <div className="sidehead">
@@ -246,11 +294,18 @@ export function Sidebar() {
             <Finder value={q} onInput={set} placeholder={archiveOpen ? 'Поиск в архиве' : 'Поиск по имени или @username'} />
           </div>
         )}
-        {isNormal && !archiveOpen && <div className="mobile-chat-filters" aria-label="Разделы чатов">
-          {(['all','new','channels'] as Section[]).map((id,i)=><button type="button" key={id} className={section===id?'active':''} onClick={()=>select(id)}>{['Все','Новые','Каналы'][i]}</button>)}
+        {isNormal && !archiveOpen && <div className="folder-toolbar">
+          <div className="chat-folder-tabs" aria-label="Папки чатов" role="tablist">
+            {folderTabs.map(f=><button type="button" role="tab" aria-selected={f.id===currentTab} title={f.title} key={f.id} className={'folder-tab'+(f.id===currentTab?' active':'')} onClick={()=>selectFolder(f.id)}>{f.title}</button>)}
+          </div>
+          {selectedFolder&&<Icon className="folder-action" title="Изменить папку" onClick={()=>editFolder(selectedFolder)}><Pencil size={16}/></Icon>}
+          <Icon className="folder-action" title="Создать папку" onClick={()=>editFolder()}><FolderPlus size={19}/></Icon>
         </div>}
-        <div className={'sidelist'+(archiveOpen?' archive-screen':'')} key={section+(archiveOpen?'-archive':'')}>
-          {isNormal && !archiveOpen && section === 'all' && !term && <button type="button" className="chatrow archive-entry" onClick={()=>{setArchiveOpen(true);set('')}}>
+        <div className={'sidelist'+(archiveOpen?' archive-screen':'')} key={section+activeFolder+(archiveOpen?'-archive':'')}
+          onTouchStart={e=>{if(isNormal&&!archiveOpen&&!term&&e.touches.length===1){const t=e.touches[0];swipe.current={x:t.clientX,y:t.clientY}}}}
+          onTouchEnd={e=>{const start=swipe.current;swipe.current=null;if(!start||!isNormal||archiveOpen||term)return;const t=e.changedTouches[0];const dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.7){const i=folderTabs.findIndex(f=>f.id===currentTab);const next=folderTabs[i+(dx<0?1:-1)];if(next)selectFolder(next.id)}}}
+          onTouchCancel={()=>{swipe.current=null}}>
+          {isNormal && !archiveOpen && section === 'all' && !selectedFolder && !term && <button type="button" className="chatrow archive-entry" onClick={()=>{setArchiveOpen(true);set('')}}>
             <span className="archive-avatar"><Archive size={28} strokeWidth={2.2}/></span>
             <span className="rowtext"><b><span>Архив чатов</span></b><span className="archive-description">{archiveNames || 'Чаты, которые вы убрали из списка'}</span></span>
             <span className="archive-meta">{archiveUnread > 0 ? <b>{archiveUnread}</b> : <ChevronRight size={19}/>}</span>
@@ -321,10 +376,11 @@ export function Sidebar() {
           )}
           {isNormal && !archiveOpen && !list.length && !globalSearch && (
             <Empty
-              title={term ? 'Ничего не нашли' : section === 'new' ? 'Всё прочитано' : 'Пока нет каналов'}
+              title={term ? 'Ничего не нашли' : selectedFolder ? 'В папке пока нет чатов' : section === 'new' ? 'Всё прочитано' : 'Пока нет каналов'}
               sub={
                 term
                   ? 'Попробуйте изменить запрос'
+                  : selectedFolder ? 'Нажмите карандаш, чтобы добавить чаты'
                   : section === 'new'
                     ? 'Здесь будут новые сообщения'
                     : 'Нажмите «+», чтобы создать канал'
@@ -416,6 +472,19 @@ export function Sidebar() {
           )}
         </div>
       </aside>
+      {folderDialog && <Dialog title={editingFolder?'Изменить папку':'Новая папка'} close={()=>setFolderDialog(false)}>
+        <div className="folder-editor">
+          <input className="field" placeholder="Название папки" aria-label="Название папки" value={folderTitle} onChange={e=>setFolderTitle(e.target.value)} maxLength={32} autoFocus/>
+          <Finder value={folderQuery} onInput={setFolderQuery} placeholder="Найти чат"/>
+          <div className="folder-picker">
+            {rooms.filter(r=>!archived.includes(r.id)&&(!folderQuery||label(data,r,me).toLowerCase().includes(folderQuery.toLowerCase()))).map(r=><button type="button" key={r.id} className="folder-picker-row" aria-pressed={folderRooms.includes(r.id)} onClick={()=>setFolderRooms(ids=>ids.includes(r.id)?ids.filter(id=>id!==r.id):[...ids,r.id])}><Avatar p={personFor(data,r,me)} size={40}/><span>{label(data,r,me)}</span><i className={'folder-check'+(folderRooms.includes(r.id)?' selected':'')}>{folderRooms.includes(r.id)&&<Check size={16}/>}</i></button>)}
+          </div>
+          <div className="folder-editor-footer">
+            {editingFolder&&<Icon className="danger" title="Удалить папку" onClick={removeFolder}><Trash2 size={20}/></Icon>}
+            <button type="button" className="cta" disabled={!folderTitle.trim()} onClick={saveFolder}>Сохранить · {folderRooms.length}</button>
+          </div>
+        </div>
+      </Dialog>}
     </>
   )
 }
