@@ -1,0 +1,773 @@
+.bird {
+  background: transparent;
+  overflow: visible;
+  border-radius: 0;
+}
+.bird > img {
+  width: 128%;
+  height: 128%;
+  max-width: none;
+  filter: brightness(0) invert(1);
+  object-fit: contain;
+}
+.bird > img[src$='static.svg'] {
+  width: 94%;
+  height: 94%;
+}
+.light .bird > img {
+  filter: brightness(0.13);
+}
+.avatar.birdavatar {
+  background: none !important;
+  overflow: visible;
+}
+.seal {
+  width: 19px;
+  height: 19px;
+  display: inline-grid;
+  vertical-align: -3px;
+  position: relative;
+  flex-shrink: 0;
+  align-items: center;
+  justify-items: center;
+  margin-left: 4px;
+}
+.seal > img,
+.seal > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  margin: 0 !important;
+}
+.seal > img {
+  width: 74%;
+  height: 74%;
+  left: 13%;
+  top: 13%;
+  filter: brightness(0) invert(1);
+}
+.rail .homebird {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.authview {
+  background: #080d19;
+  isolation: isolate;
+  padding: 24px;
+  min-height: 100%;
+  position: relative;
+}
+.silk {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 38% 36%, #17223d 0, transparent 58%),
+    linear-gradient(140deg, #081019, #101028 55%, #090f1a);
+}
+.silk i {
+  display: block;
+  position: absolute;
+  filter: blur(max(45px, 5.5vmin));
+  transform-origin: center;
+  will-change: transform;
+  animation: drift 20s alternate infinite cubic-bezier(0.44, 0.03, 0.49, 0.95);
+}
+.silk i:first-child {
+  width: 96%;
+  height: 110%;
+  top: -54%;
+  left: -24%;
+  background: radial-gradient(ellipse, #0bb0c79c, #0879ae57 36%, transparent 68%);
+  transform: rotate(-25deg);
+}
+.silk i:nth-child(2) {
+  width: 92%;
+  height: 110%;
+  bottom: -56%;
+  right: -20%;
+  background: radial-gradient(ellipse, #702de9a6, #4634d455 43%, transparent 70%);
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+.silk i:nth-child(3) {
+  width: 84%;
+  height: 125%;
+  top: -62%;
+  right: -27%;
+  background: radial-gradient(ellipse, #3f43df85 0, #294ace40 37%, transparent 69%);
+  animation-duration: 23s;
+}
+.silk:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg, #a1cbff08, #12172c16),
+    radial-gradient(ellipse at center, transparent 24%, #0509174d 94%);
+  backdrop-filter: blur(42px);
+}
+@keyframes drift {
+  0% {
+    transform: translate(-5%, 0) rotate(-23deg) scale(1.05);
+  }
+  55% {
+    transform: translate(19%, 11%) rotate(9deg) scale(0.93, 1.18);
+  }
+  100% {
+    transform: translate(3%, 28%) rotate(30deg) scale(1.27, 1.06);
+  }
+}
+.authcard {
+  border-radius: 34px;
+  background: #191a1f;
+  width: min(482px, 100%);
+  height: clamp(526px, 75dvh, 588px);
+  border: 1px solid #ffffff15;
+  box-shadow:
+    0 35px 100px #04071145,
+    0 5px 25px #070d1514,
+    inset 0 1px #ffffff04;
+}
+.authcorner {
+  align-items: center;
+  top: 17px;
+  left: 20px;
+  right: 17px;
+  color: #c0c5d0;
+}
+.authcorner .icon {
+  color: inherit;
+}
+.languagepick {
+  font-size: 13px;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: 0.3px;
+  padding: 10px;
+  border-radius: 24px;
+}
+.languagepick:hover,
+.authcorner button:hover {
+  background: #ffffff0b;
+  color: white;
+}
+.authform {
+  width: min(350px, calc(100% - 60px));
+  margin-top: clamp(82px, 13.2dvh, 111px);
+}
+.authform .brand {
+  font-size: 38px;
+  letter-spacing: -1.35px;
+  gap: 11px;
+  font-weight: 760;
+  line-height: 1.1;
+}
+.authform .brand .bird {
+  width: 56px !important;
+  height: 56px !important;
+}
+.authform h2 {
+  margin-top: 41px;
+  font-size: 23px;
+  line-height: 1.2;
+  font-weight: 670;
+  letter-spacing: -0.4px;
+}
+.authform p {
+  margin: 8px 0 0;
+  color: #a6a8b4;
+  font-size: 15px;
+}
+.authform .authinput {
+  height: 56px;
+  background: #2a2b32;
+  border-radius: 17px;
+  gap: 10px;
+  color: #9297a5;
+  box-shadow: inset 0 0 0 1px #ffffff05;
+  transition:
+    box-shadow 0.22s,
+    background 0.22s;
+  margin-top: 27px;
+  padding-left: 17px;
+}
+.authform .authinput:focus-within {
+  box-shadow: inset 0 0 0 1.5px #449dffb3;
+  background: #282c35;
+  color: #72b6ff;
+}
+.authinput input {
+  color: var(--txt);
+  font-size: 17px;
+}
+.authinput input::placeholder {
+  color: #8e94a1;
+}
+.authform .note {
+  font-size: 13px;
+  color: #a4a9b5;
+  margin: 9px 3px 0;
+}
+.authform .cta {
+  height: 55px;
+  margin-top: 17px;
+  transition:
+    transform 0.26s,
+    background 0.22s,
+    color 0.22s;
+  border-radius: 18px;
+  font-weight: 620;
+  font-size: 16px;
+}
+.authform .cta:disabled {
+  background: #33353d;
+  color: #90929d;
+}
+.authform .cta:not(:disabled) {
+  background: #1086ff;
+}
+.authform .cta:not(:disabled):hover {
+  background: #3098ff;
+}
+.authfoot {
+  margin-bottom: 39px;
+}
+.authfoot .link {
+  display: flex;
+  gap: 9px;
+  justify-content: center;
+  align-items: center;
+  color: #409fff;
+  font-weight: 540;
+}
+.authfoot .link:hover {
+  color: #83c1ff;
+}
+.authform .loginerror,
+.loginerror {
+  color: #ff858d;
+  font-size: 14px;
+}
+.authform .field {
+  margin-top: 14px;
+  resize: none;
+}
+.step-profile .authform,
+.step-qr .authform {
+  margin-top: 78px;
+}
+.step-profile .photopick {
+  margin: 0 auto 13px;
+}
+.step-profile h2 {
+  margin-top: 14px;
+}
+.step-profile .authform textarea {
+  height: 80px;
+}
+.step-pass .authform {
+  margin-top: 82px;
+}
+.step-pass h2 {
+  margin-top: 26px;
+}
+.step-qr .authform h2 {
+  margin-top: 25px;
+}
+.qr .bird,
+.light .qr .bird {
+  background: #1b1c21;
+  box-shadow: 0 0 0 4px white;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.qr .bird img,
+.light .qr .bird img {
+  width: 107%;
+  height: 107%;
+  filter: brightness(0) invert(1);
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.good {
+  color: #40d8a1;
+}
+.muted {
+  color: var(--gray);
+}
+.language-list {
+  max-height: min(65vh, 490px);
+  overflow: auto;
+}
+.navitem small {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editname {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+.editname .userfield {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gray);
+}
+.editname input {
+  padding: 0 !important;
+  flex: 1;
+  color: var(--txt);
+  background: none;
+  width: auto;
+}
+.editname small {
+  font-size: 13px;
+  margin-left: 5px;
+}
+.roomedit .editname {
+  margin-top: 16px;
+}
+.roomedit .userfield {
+  border-radius: 24px;
+  min-height: 56px;
+  background: var(--card);
+}
+.faq summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary svg {
+  transition: transform 0.24s var(--ease);
+  color: var(--gray);
+}
+.faq details[open] summary svg {
+  transform: rotate(90deg);
+}
+.faq details[open] p {
+  padding-left: 30px;
+  animation: open 0.24s var(--ease);
+}
+.adminarea {
+  display: grid;
+  gap: 13px;
+}
+.adminarea .seal {
+  width: 32px;
+  height: 32px;
+}
+.msg .bubble,
+.msg:not(.last) .bubble,
+.msg:not(.first) .bubble,
+.msg.last:not(.mine) .bubble,
+.msg.mine:not(.first) .bubble,
+.msg.mine:not(.last) .bubble,
+.system .bubble,
+.appearance .bubble {
+  border-radius: 21px;
+  min-width: 0;
+}
+.msg .bubble:not(.hasphoto) {
+  padding: 8px 13px;
+}
+.msg .photo,
+.msg .photo img,
+.msg .photo video {
+  border-radius: 17px;
+}
+.bubble .stamp {
+  position: static;
+  vertical-align: -2px;
+  white-space: nowrap;
+  line-height: 1;
+  margin-left: 9px;
+  font-size: 11.5px;
+  user-select: none;
+  gap: 3px;
+}
+.bubble .reactions,
+.mine .bubble .reactions {
+  padding-right: 0;
+  align-items: end;
+  gap: 5px;
+}
+.reactions .stamp {
+  margin-left: auto;
+}
+.contentline:has(> .stamp:only-child) {
+  text-align: right;
+}
+.hasphoto .contentline:has(> .stamp:only-child) {
+  position: absolute;
+  bottom: 12px;
+  right: 7px;
+}
+.hasphoto .contentline:has(> .stamp:only-child) .stamp,
+.jumbo .stamp {
+  background: #11152280;
+  color: white !important;
+  border-radius: 14px;
+  padding: 4px 8px;
+  height: 22px;
+}
+.receipt {
+  stroke-width: 1.75 !important;
+}
+.service-link {
+  border-radius: 18px;
+  margin-top: 4px;
+}
+.msg .bubble.jumbo {
+  background: transparent;
+  box-shadow: none;
+  padding: 2px 4px;
+  max-width: 100%;
+}
+.animatedemojis {
+  font-size: clamp(46px, 6.6vw, 78px);
+  line-height: 1.23;
+  display: inline-flex;
+  vertical-align: bottom;
+  max-width: 100%;
+  white-space: normal;
+  flex-wrap: wrap;
+}
+.animatedemojis,
+.emojibox button,
+.reactions button span {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+.animatedemojis > span {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  animation: emote 2.45s ease-in-out infinite;
+}
+.animatedemojis > [data-emotion='heart'] {
+  transform-origin: center;
+  animation-name: love;
+  animation-duration: 1.55s;
+}
+.animatedemojis > [data-emotion='fire'] {
+  animation-name: fire;
+  animation-duration: 1.95s;
+}
+@keyframes emote {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: scale(1.07, 0.91);
+  }
+  21% {
+    transform: translateY(-13%) rotate(-9deg) scale(0.97, 1.08);
+  }
+  32% {
+    transform: rotate(7deg) scale(1.05, 0.94);
+  }
+  42% {
+    transform: translateY(-5%) rotate(-4deg);
+  }
+}
+@keyframes love {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  13% {
+    transform: scale(1.2) rotate(-4deg);
+  }
+  21% {
+    transform: scale(0.97);
+  }
+  32% {
+    transform: scale(1.12) rotate(4deg);
+  }
+}
+@keyframes fire {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: scale(0.9, 1.17) rotate(5deg);
+  }
+  24% {
+    transform: scale(1.1, 0.94) rotate(-6deg);
+  }
+  35% {
+    transform: translateY(-10%) scale(0.94, 1.08);
+  }
+}
+.official .posttext {
+  user-select: text;
+  -webkit-user-select: text;
+  display: block;
+  cursor: text;
+}
+.translate {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 11px;
+  color: #bedbff;
+  font-size: 13px;
+  user-select: none;
+}
+.translate button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.translate select {
+  color: inherit;
+  background: transparent;
+  border: none;
+  max-width: 100px;
+  outline: none;
+}
+.translate select option {
+  background: var(--card);
+  color: var(--txt);
+}
+.light .msg:not(.mine) .translate {
+  color: var(--blue);
+}
+.official .stamp {
+  float: right;
+  margin-top: 13px;
+}
+.official .reactions .stamp {
+  float: none;
+  margin-top: 0;
+}
+.official .contentline:after {
+  content: '';
+  display: block;
+  clear: both;
+}
+.myphoto {
+  position: relative;
+  flex-shrink: 0;
+  background: conic-gradient(#904af7, #f53c80, #ff9e38, #f6d84d, #3be8ae, #299ffd, #904af7);
+}
+.myphoto i {
+  position: absolute;
+  bottom: -1px;
+  right: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--blue);
+  color: white;
+  border: 1px solid var(--bg);
+}
+.myphoto.friend {
+  margin-left: -5px;
+}
+.myphoto.watched {
+  background: var(--line);
+}
+.storymake {
+  display: grid;
+  gap: 12px;
+}
+.storymake small {
+  color: var(--gray);
+}
+.storypic {
+  height: min(32vh, 230px);
+  background: linear-gradient(135deg, #497cc8, #724acc);
+  border-radius: 20px;
+  overflow: hidden;
+  color: white;
+}
+.storypic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.storymake textarea {
+  min-height: 75px;
+  resize: none;
+}
+.storycard {
+  width: min(415px, 100%);
+  height: min(750px, 96dvh);
+  border-radius: 28px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  color: white;
+  background: linear-gradient(145deg, #097ca0, #5056c0 55%, #8d51ce);
+  overflow: hidden;
+  animation: open 0.32s var(--ease);
+}
+.storyimage {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #0b0c11;
+}
+.storycard header,
+.storycard footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px;
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(#0006, transparent);
+}
+.storycard header b {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.storycard header small {
+  opacity: 0.82;
+}
+.storycard footer {
+  background: linear-gradient(transparent, #0006);
+  padding-bottom: 22px;
+}
+.storycard footer button:first-child {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  flex: 1;
+  padding: 10px 12px;
+}
+.storycard .icon {
+  color: white;
+}
+.storycard .liked {
+  color: #ff407c;
+}
+.storycard .liked svg {
+  animation: bounce 0.5s var(--ease);
+}
+.caption {
+  position: relative;
+  margin-top: auto;
+  padding: 26px;
+  font-size: 20px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  max-height: 62%;
+  background: linear-gradient(transparent, #0009);
+}
+.caption.typeonly {
+  margin: auto;
+  width: 100%;
+  font-size: 25px;
+  text-align: center;
+  font-weight: 590;
+  background: none;
+}
+.viewers {
+  position: absolute;
+  bottom: 82px;
+  left: 10px;
+  right: 10px;
+  max-height: 56%;
+  overflow-y: auto;
+  border-radius: 22px;
+  padding: 14px;
+  background: var(--card);
+  color: var(--txt);
+  animation: open 0.24s var(--ease);
+  z-index: 3;
+}
+.viewers strong {
+  display: block;
+  padding: 9px;
+}
+@media (max-width: 600px) {
+  .authview {
+    padding: 14px;
+  }
+  .authcard {
+    width: 100%;
+    height: clamp(530px, 80dvh, 580px);
+    border-radius: 29px;
+  }
+  .authform {
+    width: calc(100% - 42px);
+  }
+  .authcorner {
+    top: 12px;
+    left: 12px;
+    right: 10px;
+  }
+  .authform h2 {
+    font-size: 21px;
+  }
+  .authfoot {
+    margin-bottom: 25px;
+  }
+  .storyveil {
+    padding: 0;
+  }
+  .storycard {
+    height: 100dvh;
+    border-radius: 0;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+}
+@media (max-height: 700px) {
+  .authform {
+    margin-top: 75px;
+  }
+  .authform h2 {
+    margin-top: 23px;
+  }
+  .authfoot {
+    margin-bottom: 18px;
+  }
+  .authform .cta {
+    height: 50px;
+  }
+  .step-pass .authform {
+    margin-top: 66px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .silk i,
+  .animatedemojis > span {
+    animation: none !important;
+  }
+}

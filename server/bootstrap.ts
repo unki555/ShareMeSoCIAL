@@ -1,0 +1,1 @@
+export const ownerDigest = '237ee42dffff27641d547200c014beacb9a05ee939d29272fd894cb798107e02'

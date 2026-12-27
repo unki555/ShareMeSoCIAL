@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.sites-runtime/
+*.log
+.DS_Store
+.data/
+
+web/
+firebase-dist/
+.firebase/
+.env*
+functions/dist/
+*.local
+Share-Server.sql
