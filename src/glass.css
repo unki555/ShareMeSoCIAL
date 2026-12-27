@@ -102,8 +102,6 @@
 .conversation .down { bottom:calc(var(--bottom-glass-space,0px) + 9px); }
 .conversation .searchbar { z-index:7; }
 .conversation .channelMute { z-index:4; }
-.app:not(.wall):not(.light) main { background:#050505; }
-.app:not(.wall).light main { background:#fff; }
 .app:not(.light) .sidebar { background:#171717; }
 .app:not(.light) .date>span { background:#1b1b1be0; }
 .archive-entry .rowtext { padding-right:0; }
@@ -125,3 +123,19 @@
 .round-record video { transform:scaleX(-1); }
 
 .admin-dashboard{padding:16px;max-width:680px;margin:auto}.admin-hero{display:flex;align-items:center;gap:14px;padding:20px;border-radius:26px;background:var(--glass);box-shadow:var(--glass-glow)}.admin-hero h2,.admin-hero p{margin:0}.admin-hero p{margin-top:5px;color:var(--gray);font-size:13px}.admin-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.admin-stats>div,.admin-card{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--glass-border);border-radius:24px;background:var(--glass)}.admin-stats b{font-size:24px}.admin-stats small{color:var(--gray)}.admin-search{display:flex;gap:8px;margin:15px 0}.admin-search input{flex:1;min-width:0}.admin-card h3,.admin-card p{margin:0}.admin-pages{display:flex;align-items:center;justify-content:center;gap:20px;padding:10px}
+
+.global-search { padding:9px 10px 12px; }
+.global-search h3 { margin:5px 10px 8px; color:var(--gray); font-size:12px; font-weight:650; letter-spacing:.25px; text-transform:uppercase; }
+.global-search .row { border-radius:15px; }
+.global-search-status { padding:7px 10px; font-size:13px; color:var(--gray); line-height:1.4; }
+@media(max-width:760px) {
+  .rail .homebird { display:none!important; }
+  .rail .navitem.current { background:transparent; }
+  .rail::before { content:''; position:absolute; pointer-events:none; top:4px; bottom:4px; left:4px; width:calc((100% - 8px) / 4); border-radius:100px; background:rgba(127,127,132,.18); border:1px solid var(--glass-border); transform:translateX(calc(var(--nav-slot,2) * 100%)); transition:transform .43s cubic-bezier(.22,1,.36,1), background .25s ease; z-index:0; }
+  .rail .navitem { position:relative; z-index:1; transition:color .25s ease, transform .2s ease; }
+  .rail .navitem:active,.mobile-search-nav:active { transform:scale(.94); }
+  .rail .navitem>span { transition:transform .35s cubic-bezier(.22,1,.36,1); }
+  .rail .navitem.current>span { transform:translateY(-1px); }
+  .mobile-search-nav { transition:transform .24s cubic-bezier(.22,1,.36,1),background .25s ease; }
+  .sidesearch .finder input { font-size:15px; }
+}

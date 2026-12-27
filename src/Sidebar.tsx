@@ -28,7 +28,9 @@ import {
   Video,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { day, label, last, onlineMode, peer, preview, time, unread } from './model'
+import { day, label, last, onlineMode, peer, preview, time, unread, validHandle } from './model'
+import type { Person, Room } from './model'
+import { api } from './store'
 import type { Section } from './ui'
 import { Avatar, Bird, Checks, Empty, Finder, Icon, moment, personFor, Row, useApp, Verify } from './ui'
 export const settings = [
@@ -61,12 +63,16 @@ export function Sidebar() {
     call,
     person,
     dm,
+    request,
+    confirm,
     logout,
   } = useApp()
   const [q, set] = useState(''),
     [menu, toggle] = useState(false),
     dropdown = useRef<HTMLDivElement>(null)
   const [archiveOpen, setArchiveOpen] = useState(false)
+  const [remote, setRemote] = useState<{term:string; user?:Person; room?:Pick<Room,'id'|'title'|'photo'|'kind'|'handle'|'verified'>; status:'loading'|'done'|'error'}>()
+  const [opening, setOpening] = useState(false)
   const archived = prefs.archived || []
   const restore = (id: string) => {
     update({ archived: archived.filter((x) => x !== id) })
@@ -80,6 +86,22 @@ export function Sidebar() {
   const filteredArchive = archiveRooms.filter(r => !term || label(data,r,me).toLowerCase().includes(term) || r.msgs.some(m=>preview(m).toLowerCase().includes(term)))
   const news = rooms.filter((x) => !archived.includes(x.id) && unread(x, me) > 0)
   const isNormal = ['all', 'new', 'channels'].includes(section)
+  const globalSearch = !archiveOpen && (isNormal || section === 'contacts') && validHandle(term)
+  useEffect(() => {
+    if (!onlineMode || !globalSearch) { setRemote(undefined); return }
+    let live=true
+    setRemote({term,status:'loading'})
+    const timer=window.setTimeout(async()=>{
+      try {
+        const response=await api('find',{id:term})
+        if(live) setRemote({term,status:'done',user:response.user,room:response.room})
+      } catch {
+        if(live) setRemote({term,status:'error'})
+      }
+    },220)
+    return ()=>{live=false;clearTimeout(timer)}
+  },[term,globalSearch])
+  const matchGlobal = remote?.term === term ? remote : undefined
   const list = rooms
     .filter((r) => !archived.includes(r.id))
     .filter((r) =>
@@ -97,6 +119,20 @@ export function Sidebar() {
         (r.kind === 'dm' && (person(peer(r, me)).handle || '').includes(term)) ||
         r.msgs.some((m) => preview(m).toLowerCase().includes(term)),
     )
+  const globalRoom = matchGlobal?.room && ['channel','group'].includes(matchGlobal.room.kind) ? matchGlobal.room : undefined
+  const globalPerson = matchGlobal?.user?.id !== me ? matchGlobal?.user : undefined
+  const hasGlobal = !!globalRoom || !!globalPerson
+  async function openGlobalRoom() {
+    if(!globalRoom || opening) return
+    const existing = data.rooms.find(r=>r.id===globalRoom.id)
+    if(existing) { open(existing.id); return }
+    if(!globalRoom.handle) return
+    confirm(globalRoom.kind==='channel'?'Открыть канал?':'Открыть группу?', 'Вы присоединитесь к @'+globalRoom.handle+'.', async()=>{
+      setOpening(true)
+      try {const id=await request('join',{handle:globalRoom.handle});if(id)open(id)}
+      finally {setOpening(false)}
+    },'Открыть')
+  }
   const people = data.people
     .filter((p) => p.id !== 'share' && p.id !== me && (p.name + ' ' + p.handle).toLowerCase().includes(term))
     .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
@@ -128,7 +164,7 @@ export function Sidebar() {
   }
   return (
     <>
-      <nav className="rail">
+      <nav className="rail" style={{'--nav-slot': section==='contacts'?0:section==='calls'?1:section==='settings'?3:2} as React.CSSProperties}>
         <button
           type="button"
           className="homebird"
@@ -146,6 +182,7 @@ export function Sidebar() {
             key={s}
             onClick={() => {
               set('')
+              setArchiveOpen(false)
               select(s)
             }}
             className={'navitem nav-' + s + (s === section ? ' current' : '')}
@@ -206,7 +243,7 @@ export function Sidebar() {
         </div>
         {section !== 'settings' && (
           <div className="sidesearch">
-            <Finder value={q} onInput={set} placeholder={tr('Найти')} />
+            <Finder value={q} onInput={set} placeholder={archiveOpen ? 'Поиск в архиве' : 'Поиск по имени или @username'} />
           </div>
         )}
         {isNormal && !archiveOpen && <div className="mobile-chat-filters" aria-label="Разделы чатов">
@@ -272,7 +309,17 @@ export function Sidebar() {
                 </button>
               )
             })}
-          {isNormal && !archiveOpen && !list.length && (
+          {globalSearch && (
+            <section className="global-search" aria-label="Глобальный поиск">
+              <h3>Глобальный поиск</h3>
+              {(!matchGlobal || matchGlobal.status==='loading') && <p className="global-search-status">Поиск по @username…</p>}
+              {matchGlobal?.status==='error' && <p className="global-search-status">Нет связи с сервером. Повторите поиск.</p>}
+              {globalPerson && <Row title={<>{globalPerson.name}{globalPerson.verified&&<Verify/>}</>} sub={'@'+globalPerson.handle+' · Пользователь'} icon={<Avatar p={globalPerson} size={50}/>} onClick={()=>dm(globalPerson.id)} extra={<MessageCircle size={20}/>}/>}
+              {globalRoom && <Row title={<>{globalRoom.title}{globalRoom.verified&&<Verify/>}</>} sub={'@'+globalRoom.handle+' · '+(globalRoom.kind==='channel'?'Канал':'Группа')} icon={<Avatar p={{id:globalRoom.id,name:globalRoom.title,photo:globalRoom.photo}} size={50}/>} onClick={openGlobalRoom} extra={<ChevronRight size={20}/>}/>}
+              {matchGlobal?.status==='done'&&!hasGlobal&&<p className="global-search-status">Пользователь или канал с таким именем не найден.</p>}
+            </section>
+          )}
+          {isNormal && !archiveOpen && !list.length && !globalSearch && (
             <Empty
               title={term ? 'Ничего не нашли' : section === 'new' ? 'Всё прочитано' : 'Пока нет каналов'}
               sub={
