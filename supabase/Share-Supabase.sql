@@ -51,6 +51,8 @@ create table if not exists share_data.rate_limits partition of share_data.entrie
 create table if not exists share_data.translations partition of share_data.entries for values in ('translation');
 create table if not exists share_data.owners partition of share_data.entries for values in ('owner');
 create table if not exists share_data.revisions partition of share_data.entries for values in ('revision');
+create table if not exists share_data.push_subscriptions partition of share_data.entries for values in ('push');
+create table if not exists share_data.suspended_accounts partition of share_data.entries for values in ('suspended');
 
 create unique index if not exists profile_username on share_data.profiles ((payload->>'handle'));
 create index if not exists sessions_user on share_data.sessions ((payload->>'uid'));
