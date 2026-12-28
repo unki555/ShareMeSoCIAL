@@ -7,7 +7,7 @@ import type { Msg } from './model'
 import { lang, languages, t } from './lang'
 import { api } from './store'
 
-export function Stories() {
+export function Stories({ variant = 'header' }: { variant?: 'header' | 'strip' | 'profile' } = {}) {
   const { me, data, person, dm, toast, request, confirm } = useApp()
   const [view, set] = useState(''),
     [image, pic] = useState(''),
@@ -70,37 +70,24 @@ export function Stories() {
   }
   return (
     <>
-      <button
-        className={'myphoto ' + (mine ? 'hasstory' : '')}
-        title={t('Истории')}
-        aria-label={t('Истории')}
-        onClick={() => open(mine?.id || (stories.length ? 'all' : 'create'))}
-      >
-        <Avatar p={self} size={29} />
-        {!mine && (
-          <i>
-            <Plus size={10} />
-          </i>
-        )}
-      </button>
-      {stories
-        .filter((s) => s.by !== me)
-        .slice(0, 3)
-        .map((s) => (
-          <button
-            key={s.id}
-            className={'myphoto friend ' + (s.viewed ? 'watched' : '')}
-            title={person(s.by).name}
-            onClick={() => open(s.id)}
-          >
-            <Avatar p={person(s.by)} size={29} />
+      {variant === 'profile' ? (
+        <Row title={t('Мои истории')} icon={<Camera />} className="setting-row tone-rose" onClick={() => open(mine?.id || 'create')} />
+      ) : <div className={'story-list story-' + variant} aria-label={t('Истории')}>
+        <button className="story-item" title={t('Моя история')} aria-label={t('Моя история')} onClick={() => open(mine?.id || 'create')}>
+          <span className={'myphoto ' + (mine ? 'hasstory' : '')}>
+            <Avatar p={self} size={variant === 'strip' ? 52 : 29} />
+            {!mine && <i><Plus size={12}/></i>}
+          </span>
+          {variant === 'strip' && <small>{t('Моя')}</small>}
+        </button>
+        {stories.filter(s => s.by !== me).slice(0, variant === 'strip' ? 12 : 3).map(s => (
+          <button key={s.id} className="story-item" title={person(s.by).name} onClick={() => open(s.id)}>
+            <span className={'myphoto friend ' + (s.viewed ? 'watched' : '')}><Avatar p={person(s.by)} size={variant === 'strip' ? 52 : 29}/></span>
+            {variant === 'strip' && <small>{person(s.by).name.split(' ')[0]}</small>}
           </button>
         ))}
-      {stories.length > 3 && (
-        <button className="storyall" onClick={() => open('all')}>
-          …
-        </button>
-      )}
+        {stories.length > (variant==='strip'?12:3) && <button className="storyall" onClick={() => open('all')}>…</button>}
+      </div>}
       {view &&
         createPortal(
           <>

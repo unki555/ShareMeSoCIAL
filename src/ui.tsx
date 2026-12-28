@@ -36,7 +36,7 @@ export type Section = 'all' | 'new' | 'channels' | 'contacts' | 'calls' | 'setti
 export const prefsDefault = {
   motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   wallpaper: false,
-  light: false,
+  light: true,
   notify: true,
   sound: false,
   size: 16,

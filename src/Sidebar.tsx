@@ -2,7 +2,7 @@ import { t, t as tr } from './lang'
 import { Stories } from './Social'
 import { Globe } from 'lucide-react'
 import {
-  Archive, ArchiveRestore, ArrowLeft, ChevronRight, Search, ShieldCheck, Bell, Check, Pencil, Trash2, FolderPlus,
+  Archive, ArchiveRestore, ArrowLeft, ChevronRight, Search, ShieldCheck, Bell, Check, Pencil, Trash2, FolderPlus, Bookmark, QrCode,
   BellOff,
   CircleHelp,
   FolderOpen,
@@ -249,11 +249,11 @@ export function Sidebar() {
         ))}
         <button type="button" className="mobile-search-nav" title="Поиск" aria-label="Поиск" onClick={()=>{ select('all'); setActiveFolder(''); setArchiveOpen(false); setTimeout(()=>document.querySelector<HTMLInputElement>('.sidesearch input')?.focus(),50) }}><Search size={25}/></button>
       </nav>
-      <aside className="sidebar">
+      <aside className={'sidebar'+(section==='settings'?' settings-sidebar':'')}>
         <div className="sidehead">
           {archiveOpen && <Icon title="Назад к чатам" className="archive-back" onClick={()=>{setArchiveOpen(false);set('')}}><ArrowLeft size={22}/></Icon>}
           <h1>{archiveOpen ? 'Архив чатов' : t(section === 'all' ? 'Чаты' : buttons.find((b) => b[0] === section)?.[1] || '')}</h1>
-          {isNormal && !archiveOpen && <Stories />}
+          {isNormal && !archiveOpen && <button className="chat-self" aria-label="Мой профиль" title="Мой профиль" onClick={()=>select('settings')}><Avatar p={self} size={30}/></button>}
           {offline && <span className="offline">{tr('Подключение…')}</span>}
           {!archiveOpen && section !== 'settings' && (
             <div className="newwrap" ref={dropdown}>
@@ -294,6 +294,7 @@ export function Sidebar() {
             <Finder value={q} onInput={set} placeholder={archiveOpen ? 'Поиск в архиве' : 'Поиск по имени или @username'} />
           </div>
         )}
+        {isNormal && !archiveOpen && !term && <Stories variant="strip"/>}
         {isNormal && !archiveOpen && <div className="folder-toolbar">
           <div className="chat-folder-tabs" aria-label="Папки чатов" role="tablist">
             {folderTabs.map(f=><button type="button" role="tab" aria-selected={f.id===currentTab} title={f.title} key={f.id} className={'folder-tab'+(f.id===currentTab?' active':'')} onClick={()=>selectFolder(f.id)}>{f.title}</button>)}
@@ -388,29 +389,25 @@ export function Sidebar() {
             />
           )}
           {section === 'settings' && (
-            <div className="settingslist">
-              {settings.map(({ id, name, icon: I, line }) => (
-                <div key={id}>
-                  <Row
-                    title={id === 'profile' ? self.name : t(name)}
-                    sub={id === 'profile' ? '@' + self.handle : undefined}
-                    icon={id === 'profile' ? <Avatar p={self} size={54} /> : <I />}
-                    onClick={() => go('settings', undefined, id)}
-                    className={id === 'invite' ? 'invite' : ''}
-                    active={id === nav.topic}
-                  />
-                  {line && <hr />}
-                </div>
-              ))}
-              {data.admin && <Row title="Управление Share" icon={<ShieldCheck />} onClick={() => go('settings', undefined, 'admin')} active={nav.topic === 'admin'} />}
-              <hr />
-              <Row
-                title={tr('Выйти из аккаунта')}
-                className="danger"
-                icon={<LogOut />}
-                onClick={logout}
-                extra={null}
-              />
+            <div className="settingslist profile-home">
+              <div className="profile-overview">
+                <button className="profile-qr" title="QR-код профиля" aria-label="QR-код профиля" onClick={()=>go('settings',undefined,'invite')}><QrCode size={22}/></button>
+                <button className="profile-edit-link" onClick={()=>go('settings',undefined,'profile')}>Изм.</button>
+                <Avatar p={self} size={96}/>
+                <h2>{self.name}{self.verified && <Verify/>}</h2>
+                <p className="profile-handle">@{self.handle}</p>
+                {!!self.bio && <p className="profile-bio">{self.bio}</p>}
+              </div>
+              <div className="settings-group">
+                <Row title={t('Профиль')} icon={<UserRound/>} className="setting-row tone-blue" onClick={()=>go('settings',undefined,'profile')} active={nav.topic==='profile'}/>
+                {data.rooms.some(r=>r.kind==='saved') && <Row title={t('Избранное')} icon={<Bookmark/>} className="setting-row tone-blue" onClick={()=>open(data.rooms.find(r=>r.kind==='saved')!.id)}/>}
+                <Stories variant="profile"/>
+              </div>
+              {[['notifications','privacy','devices'],['appearance','language','keys'],['invite','help','about']].map((group,i)=><div className="settings-group" key={i}>
+                {group.map(id=>{const s=settings.find(v=>v.id===id)!;const I=s.icon;const tone=id==='notifications'?'rose':id==='appearance'?'purple':id==='privacy'?'green':id==='devices'?'gray':id==='language'?'cyan':'blue';return <Row key={id} title={t(s.name)} icon={<I/>} className={'setting-row tone-'+tone} onClick={()=>go('settings',undefined,id)} active={id===nav.topic}/>})}
+              </div>)}
+              {data.admin && <div className="settings-group"><Row title="Управление Share" icon={<ShieldCheck />} className="setting-row tone-green" onClick={()=>go('settings',undefined,'admin')} active={nav.topic==='admin'}/></div>}
+              <div className="settings-group"><Row title={tr('Выйти из аккаунта')} className="setting-row tone-rose danger" icon={<LogOut />} onClick={logout} extra={null}/></div>
             </div>
           )}
           {section === 'contacts' && (

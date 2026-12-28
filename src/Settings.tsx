@@ -25,7 +25,7 @@ import { api } from './store'
 import { Brand, Dialog, Panel, PhotoPicker, Row, Toggle, useApp } from './ui'
 type Session = { current: boolean; id: string; device: string; at: number }
 export function Settings() {
-  const { me, person, nav, run, prefs, update, toast, go, confirm, logout } = useApp()
+  const { me, person, nav, run, prefs, update, toast, go, back, confirm, logout } = useApp()
   const id = nav.topic || 'profile'
   const self = person(me)
   const [handle, username] = useState(self.handle || ''),
@@ -69,8 +69,10 @@ export function Settings() {
     }
   }, [id])
   async function apply() {
-    if (await run({ op: 'profile', handle, name, bio, photo, hide: self.hide, closed: self.closed }))
+    if (await run({ op: 'profile', handle, name, bio, photo, hide: self.hide, closed: self.closed })) {
       toast('Профиль сохранён')
+      if (matchMedia('(max-width:760px)').matches) back()
+    }
   }
   const invite = async () => {
     try {
@@ -118,38 +120,26 @@ export function Settings() {
       'Завершить',
     )
   return (
-    <Panel title={id === 'admin' ? 'Управление Share' : settings.find((s) => s.id === id)?.name || 'Настройки'}>
+    <Panel title={id === 'admin' ? 'Управление Share' : settings.find((s) => s.id === id)?.name || 'Настройки'} extra={id==='profile'?<button className="profile-done" disabled={!name.trim()} onClick={apply}>{tr('Готово')}</button>:undefined}>
       {id === 'admin' && <Admin />}
       {id === 'profile' && (
         <div className="profileedit">
           <PhotoPicker value={photo} change={change} />
-          <label>
-            {t('Имя пользователя')}
-            <HandleField value={handle} onChange={username} original={self.handle} />
+          <div className="profile-fields">
+            <label className="profile-field-line">
+              <span>{tr('Имя')}</span>
+              <input className="field" placeholder={tr('Имя')} maxLength={48} value={name} onChange={(e) => set(e.target.value)}/>
+            </label>
+            <label className="profile-field-line handle-line">
+              <span>{t('Юзернейм')}</span>
+              <HandleField value={handle} onChange={username} original={self.handle}/>
+            </label>
+          </div>
+          <label className="profile-about">
+            <span>{tr('О себе')}</span>
+            <textarea className="field" value={bio} placeholder={tr('Расскажите о себе')} maxLength={220} onChange={e=>about(e.target.value)}/>
           </label>
-          <label>
-            {tr('Имя')}
-            <input
-              className="field"
-              placeholder={tr('Имя')}
-              maxLength={48}
-              value={name}
-              onChange={(e) => set(e.target.value)}
-            />
-          </label>
-          <label>
-            {tr('О себе')}
-            <textarea
-              className="field"
-              value={bio}
-              placeholder={tr('Расскажите о себе')}
-              maxLength={220}
-              onChange={(e) => about(e.target.value)}
-            />
-          </label>
-          <button className="cta" disabled={!name.trim()} onClick={apply}>
-            {tr('Сохранить')}
-          </button>
+          <button className="cta profile-save" disabled={!name.trim()} onClick={apply}>{tr('Сохранить')}</button>
         </div>
       )}
       {id === 'invite' && (

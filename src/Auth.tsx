@@ -118,6 +118,7 @@ export function SignIn({ finish }: { finish: () => void }) {
     [error, fail] = useState(''),
     [visible, show] = useState(false),
     [busy, wait] = useState(false),
+    [success, setSuccess] = useState(false),
     [pair, link] = useState(''),
     [refresh, retry] = useState(0),
     [expired, expire] = useState(false)
@@ -186,6 +187,10 @@ export function SignIn({ finish }: { finish: () => void }) {
         await api(reg ? 'register' : 'login', { id, pass, ...(reg ? { name, bio, photo, code } : {}) })
         password('')
         owner('')
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setSuccess(true)
+          await new Promise(resolve => setTimeout(resolve, 420))
+        }
         finish()
       }
     } catch (err) {
@@ -203,7 +208,8 @@ export function SignIn({ finish }: { finish: () => void }) {
         <i />
         <i />
       </div>
-      <div className={'authcard step-' + step}>
+      <div className={'authcard step-' + step + (success?' auth-success':'')}>
+        {success && <div className="auth-success-layer" role="status" aria-label="Вход выполнен"><Brand motion={false}/><span><Check size={44} strokeWidth={3}/></span></div>}
         <div className="authcorner">
           {step === 'user' ? (
             <button className="languagepick" onClick={() => modal('language')} title={t('Язык приложения')}>
@@ -243,9 +249,10 @@ export function SignIn({ finish }: { finish: () => void }) {
             ) : (
               <PhotoPicker value={photo} change={pick} error={fail} />
             )}
+            <div className="authbox">
             {step === 'user' ? (
               <>
-                <h2>{t('Введите имя пользователя')}</h2>
+                <h2>{t('Ваш юзернейм')}</h2>
                 <p>{t('Для входа или создания аккаунта')}</p>
                 <label className="authinput">
                   <AtSign size={20} />
@@ -272,7 +279,7 @@ export function SignIn({ finish }: { finish: () => void }) {
               </>
             ) : step === 'pass' ? (
               <>
-                <h2>{t(reg ? 'Придумайте пароль' : 'Введите пароль для входа')}</h2>
+                <h2>{t(reg ? 'Придумайте пароль' : 'Введите пароль')}</h2>
                 <p>@{id}</p>
                 <input hidden readOnly autoComplete="username" value={id} />
                 <label className="authinput">
@@ -341,6 +348,7 @@ export function SignIn({ finish }: { finish: () => void }) {
                 t(step === 'profile' ? 'Создать аккаунт' : step === 'pass' && !reg ? 'Войти' : 'Продолжить')
               )}
             </button>
+            </div>
           </form>
         )}
         <div className="authfoot">
