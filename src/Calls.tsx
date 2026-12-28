@@ -153,8 +153,8 @@ export function Calls({ bind, log }: { bind: (cb: (d: Dial) => void) => void; lo
   const p = person(call.person)
   const waiting = state === 'Входящий звонок'
   return (
-    <div className="veil">
-      <div className="calldialog">
+    <div className="veil call-veil">
+      <div className={'calldialog'+(call.video&&state==='Разговор'?' active-video':'')}>
         <video ref={remote} autoPlay playsInline className="remotevideo" />
         <video
           ref={local}

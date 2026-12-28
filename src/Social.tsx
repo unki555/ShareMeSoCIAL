@@ -8,7 +8,7 @@ import { lang, languages, t } from './lang'
 import { api } from './store'
 
 export function Stories({ variant = 'header' }: { variant?: 'header' | 'strip' | 'profile' } = {}) {
-  const { me, data, person, dm, toast, request, confirm } = useApp()
+  const { me, data, person, dm, toast, request, confirm, prefs } = useApp()
   const [view, set] = useState(''),
     [image, pic] = useState(''),
     [caption, write] = useState(''),
@@ -106,7 +106,7 @@ export function Stories({ variant = 'header' }: { variant?: 'header' | 'strip' |
               </Dialog>
             )}
             {view === 'create' && (
-              <Dialog title={t('Добавить историю')} close={() => open('')}>
+              <Dialog title={t('Добавить историю')} variant="sheet" close={() => open('')}>
                 <div className="storymake">
                   <button className="storypic" onClick={() => file.current?.click()}>
                     {image ? <img alt="" src={image} /> : <Camera size={35} />}
@@ -137,13 +137,14 @@ export function Stories({ variant = 'header' }: { variant?: 'header' | 'strip' |
             )}
             {story && (
               <div
-                className="veil storyveil"
+                className={'veil storyveil'+(prefs.light?' light':'')}
                 onClick={(e) => {
                   if (e.currentTarget === e.target) open('')
                 }}
               >
                 <section className="storycard" role="dialog" aria-label={t('Истории')}>
                   {story.image && <img className="storyimage" src={story.image} alt="" />}
+                  <div className="story-progress" aria-hidden="true"/>
                   <header>
                     <Icon title={t('Назад')} onClick={() => open('all')}>
                       <ChevronLeft />
@@ -208,9 +209,7 @@ export function Stories({ variant = 'header' }: { variant?: 'header' | 'strip' |
                   </footer>
                   {views && story.by === me && (
                     <div className="viewers">
-                      <strong>
-                        {t('Просмотры')} · {story.views.length}
-                      </strong>
+                      <div className="viewers-head"><strong>{t('Просмотры')} · {story.views.length}</strong><Icon title={t('Закрыть')} onClick={()=>list(false)}><X size={20}/></Icon></div>
                       {story.views.map((id) => (
                         <Row
                           key={id}

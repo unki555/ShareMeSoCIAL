@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
+  Bookmark,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -55,7 +56,8 @@ export function Chat({ r }: { r: Room }) {
     [query, q] = useState(''),
     [index, select] = useState(0),
     [bottom, notBottom] = useState(false),
-    [forward, share] = useState<Msg>()
+    [forward, share] = useState<Msg>(),
+    [searchHit, setSearchHit] = useState('')
   const conversationRef = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const element = conversationRef.current
@@ -114,6 +116,18 @@ export function Chat({ r }: { r: Room }) {
   useEffect(() => {
     if (results[index]) jump(results[index].id)
   }, [query, index])
+  useEffect(() => {
+    if (!searchHit) return
+    const timeout = window.setTimeout(() => setSearchHit(''), 1800)
+    return () => clearTimeout(timeout)
+  }, [searchHit])
+  function pickSearch(id: string) {
+    find(false)
+    q('')
+    select(0)
+    setSearchHit(id)
+    requestAnimationFrame(() => jump(id, true))
+  }
   useEffect(() => {
     if (!menu && !more) return
     const off = (e: PointerEvent) => {
@@ -257,7 +271,7 @@ export function Chat({ r }: { r: Room }) {
   function contextual(m: Msg, x: number, y: number) {
     if (sys) return
     const h =
-      136 + (write ? 91 : 0) + (m.by === me ? 88 : 0) + (r.owner === me && m.by !== me && group ? 44 : 0) + 48
+      180 + (write ? 91 : 0) + (m.by === me ? 88 : 0) + (r.owner === me && m.by !== me && group ? 44 : 0) + 48
     setMenu({
       x: Math.min(innerWidth - Math.min(304, innerWidth - 24) - 12, Math.max(12, x - 32)),
       y: Math.max(10, Math.min(innerHeight - h - 12, y - 50)),
@@ -296,7 +310,7 @@ export function Chat({ r }: { r: Room }) {
   }
   const m = menu?.msg
   return (
-    <section className="conversation enter" ref={conversationRef}>
+    <section className={'conversation enter kind-'+r.kind} ref={conversationRef}>
       <header className="chathead">
         <Icon className="headback" title={tr('Назад')} onClick={back}>
           <ArrowLeft />
@@ -434,7 +448,7 @@ export function Chat({ r }: { r: Room }) {
           <div className="thread" ref={area}>
             {!r.msgs.length && (
               <div className="dayblank">
-                <MessageCircle />
+                {r.kind==='saved'?<Bookmark/>:channel?<Avatar p={personFor(data,r,me)} size={70}/>:<MessageCircle/>}
                 <strong>
                   {r.kind === 'saved' ? 'Избранное' : channel ? 'Пока нет публикаций' : 'Пока нет сообщений'}
                 </strong>
@@ -513,11 +527,12 @@ export function Chat({ r }: { r: Room }) {
                         id={'b-' + a.id}
                         className={
                           'bubble ' +
+                          (menu?.msg.id===a.id?'menu-active ':'') +
                           (hasImage ? 'hasphoto ' : '') +
                           (a.file?.round ? 'round-message ' : '') +
                           (jumbo ? 'jumbo ' : '') +
                           (r.id === 'share-news' ? 'official ' : '') +
-                          (results[index]?.id === a.id ? 'highlight' : '')
+                          (results[index]?.id === a.id || searchHit === a.id ? 'highlight' : '')
                         }
                         onDoubleClick={() => {
                           if (!sys && !window.getSelection()?.toString()) react(a, '❤️')
@@ -575,7 +590,7 @@ export function Chat({ r }: { r: Room }) {
                           </button>
                         )}
                         {a.file && <FileView f={a.file} />}
-                        <div className="contentline">
+                        <div className={'contentline'+(a.text?' has-caption':' no-caption')}>
                           {sys ? (
                             <>
                               <strong>{a.text.split('\n')[0]}</strong>
@@ -676,6 +691,13 @@ export function Chat({ r }: { r: Room }) {
           </button>
         )
       )}
+      {search && !!query.trim() && <section className="search-results" aria-label="Результаты поиска в переписке">
+        <h4>{results.length ? 'Найдено сообщений: '+results.length : 'Сообщений не найдено'}</h4>
+        <div className="search-result-list">
+          {results.map(item=><Row key={item.id} icon={<Avatar p={who(data,item.by)} size={42}/>} title={who(data,item.by).name} sub={<span>{(() => {const text=preview(item);const at=text.toLowerCase().indexOf(query.trim().toLowerCase());return at<0?text:<>{text.slice(0,at)}<mark>{text.slice(at,at+query.trim().length)}</mark>{text.slice(at+query.trim().length)}</>})()}</span>} extra={<small>{time(item.at)}</small>} onClick={()=>pickSearch(item.id)}/>)}
+        </div>
+      </section>}
+      {m && menu && <div className="message-scrim" aria-hidden="true" onClick={()=>setMenu(undefined)}/>}
       {m && menu && (
         <div className="pop messagepop" style={{ left: menu.x, top: menu.y }}>
           <div className="reactbar">
@@ -693,6 +715,10 @@ export function Chat({ r }: { r: Room }) {
               extra={null}
             />
           )}
+          {r.kind!=='saved' && data.rooms.some(a=>a.kind==='saved') && <Row icon={<Bookmark/>} title="В избранное" onClick={action(async()=>{
+            const saved=data.rooms.find(a=>a.kind==='saved')!
+            if(await run({op:'send',room:saved.id,msg:{id:uid(),text:m.text,file:m.file,at:Date.now(),by:me}})) toast('Добавлено в избранное')
+          })} extra={null}/>}
           <Row icon={<Copy />} title={tr('Копировать')} onClick={action(() => copy(m))} extra={null} />
           <Row icon={<Send />} title={tr('Переслать')} onClick={action(() => share(m))} extra={null} />
           {write && (
@@ -730,7 +756,7 @@ export function Chat({ r }: { r: Room }) {
         </div>
       )}
       {forward && (
-        <Dialog title={tr('Переслать в чат')} close={() => share(undefined)}>
+        <Dialog title={tr('Переслать в чат')} variant="sheet" close={() => share(undefined)}>
           <div className="forwardlist">
             {data.rooms
               .filter((a) => allowed(a, me))

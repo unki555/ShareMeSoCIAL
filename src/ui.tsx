@@ -304,11 +304,14 @@ export function Dialog({
   title,
   children,
   close,
+  variant = 'center',
 }: {
   title: string
   children: ReactNode
   close: () => void
+  variant?: 'center' | 'sheet'
 }) {
+  const app = useContext(AppContext)
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -322,7 +325,7 @@ export function Dialog({
   })
   return (
     <div
-      className="veil"
+      className={'veil'+(app?.prefs.light?' light':'')+(variant==='sheet'?' sheet-veil':'')}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close()
       }}
@@ -482,7 +485,7 @@ export function FileView({ f }: { f: Attachment }) {
   if (f.kind === 'voice') return <AudioClip file={f} />
   return (
     <a className="file" href={f.url} download={f.name}>
-      <FileText />
+      <span className="file-symbol"><FileText size={23}/></span>
       <span>
         {f.name}
         <small>{Math.ceil(f.size / 1024)} КБ</small>

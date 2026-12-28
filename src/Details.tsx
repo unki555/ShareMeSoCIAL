@@ -85,7 +85,7 @@ function Contacts({
   return (
     <>
       <Finder value={s} onInput={input} placeholder={tr('Имя пользователя')} autoFocus />
-      <div className="card">
+      <div className="card contact-results">
         {found && !multi && (
           <Row
             title={
@@ -95,7 +95,8 @@ function Contacts({
               </>
             }
             icon={<Avatar p={{ id: found.id, name: found.title, photo: found.photo }} />}
-            sub={'@' + found.handle}
+            sub={'@' + found.handle + (found.kind==='channel'?' · Канал':' · Группа')}
+            extra={<span className="join-label">{found.kind==='channel'?'Подписаться':'Вступить'}</span>}
             onClick={async () => {
               const id = await request('join', { handle: found.handle })
               if (id) open(id)
@@ -193,7 +194,7 @@ export function RoomEditor({ room }: { room?: Room }) {
       foot={
         <div className="foot">
           <button className="cta" disabled={busy || (isAdd ? !users.length : !title.trim())} onClick={send}>
-            {action}
+            {isAdd&&users.length?`${action} (${users.length})`:action}
           </button>
           <button className="cta neutral" onClick={back}>
             {editing || isAdd ? 'Отмена' : 'Не создавать'}
@@ -203,15 +204,10 @@ export function RoomEditor({ room }: { room?: Room }) {
     >
       {!isAdd && (
         <div className="roomedit">
-          {!editing && (
-            <>
-              <h2>{channel ? 'Каким будет новый канал?' : 'Какой будет новая группа?'}</h2>
-              <p>Добавьте фото, чтобы {channel ? 'канал' : 'группу'} узнавали с первого взгляда</p>
-            </>
-          )}
+
           <PhotoPicker value={photo} change={set} />
-          <label className="fieldbox">
-            <input
+          <label className="fieldbox room-title-field">
+            <input aria-label={tr('Название')}
               placeholder={tr('Название')}
               maxLength={200}
               value={title}

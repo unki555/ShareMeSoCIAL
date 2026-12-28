@@ -233,13 +233,14 @@ export function Composer({
         <div className="pop attaches">
           <Row
             title={tr('Фото или видео')}
+            className="attachment-option tone-blue"
             icon={<ImageIcon />}
             extra={null}
             onClick={() => choose('image/*,video/*')}
           />
-          <Row title="Видеокружок" icon={<Video />} extra={null} onClick={()=>start(true)} />
-          <Row title='Снять фото' icon={<Camera />} extra={null} onClick={() => choose('image/*', true)} />
-          <Row title={tr('Файл')} icon={<File />} extra={null} onClick={() => choose('*/*')} />
+          <Row title="Видеокружок" className="attachment-option tone-purple" icon={<Video />} extra={null} onClick={()=>start(true)} />
+          <Row title='Снять фото' className="attachment-option tone-green" icon={<Camera />} extra={null} onClick={() => choose('image/*', true)} />
+          <Row title={tr('Файл')} className="attachment-option tone-purple" icon={<File />} extra={null} onClick={() => choose('*/*')} />
         </div>
       )}
       {draft && (
@@ -279,7 +280,7 @@ export function Composer({
             <span className="recording">
               <i />
               {clock(secs)}
-              <span>{tr('Идёт запись')}</span>
+              <span className="recording-waves" aria-hidden="true">{Array.from({length:28},(_,i)=><i key={i} style={{height:5+Math.round(Math.abs(Math.sin(i*1.72))*18),animationDelay:-(i%10)*.075+'s'}}/>)}</span>
             </span>
             <Icon title={tr('Отправить запись')} className="send" onClick={() => recorder.current?.stop()}>
               <SendHorizontal />
@@ -353,7 +354,7 @@ export function Composer({
         )}
       </div>
       {file && (
-        <Dialog title={tr('Отправить вложение')} close={() => attach(undefined)}>
+        <Dialog title={tr('Отправить вложение')} variant="sheet" close={() => attach(undefined)}>
           {file.kind === 'image' ? (
             <img src={file.url} className="filepreview" alt="" />
           ) : file.kind === 'video' ? (
